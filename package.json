@@ -1,6 +1,6 @@
 {
   "name": "@geesoon/ehasil-invoice-client",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "A Node.js library for interacting with the e-Hasil invoicing API.",
   "main": "dist/core/eInvoiceClient.js",
   "types": "dist/types/core/index.d.ts",
@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "start:dev": "nodemon",
-    "test": "jest"
+    "test": "jest --watch"
   },
   "repository": {
     "type": "git",
@@ -28,6 +28,7 @@
   "license": "GPL-3.0-only",
   "devDependencies": {
     "@faker-js/faker": "^9.0.3",
+    "@jackfranklin/test-data-bot": "^2.1.0",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.7.4",
     "@types/qs": "^6.9.16",
@@ -35,13 +36,12 @@
     "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.6.3",
-    "@jackfranklin/test-data-bot": "^2.1.0",
-    "dotenv": "^16.4.5"
+    "typescript": "^5.6.3"
   },
   "dependencies": {
     "axios": "^1.7.7",
     "class-transformer": "^0.5.1",
+    "dotenv": "^16.4.5",
     "qs": "^6.13.0"
   }
 }

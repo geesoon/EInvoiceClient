@@ -7,10 +7,6 @@ import LoginEndpoint from "@/core/endpoints/platform/loginEndpoint";
 import NotificationEndpoint from "@/core/endpoints/platform/notificationEndpoint";
 import IHttpClient from "@/core/IHttpClient";
 import ITokenStore from "@/core/ITokenStore";
-import DocumentType from "@/core/models/documentType";
-import DocumentTypeResponse from "@/core/models/documentTypeResponse";
-import LoginRequest from "@/core/models/loginRequest";
-import LoginResponse from "@/core/models/loginResponse";
 
 // Mocking the external dependencies
 jest.mock('../core/endpoints/platform/loginEndpoint.ts');
