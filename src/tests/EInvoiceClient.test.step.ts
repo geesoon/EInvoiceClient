@@ -1,24 +1,22 @@
 import EInvoiceClient from "@/core/eInvoiceClient";
 import DocumentEndpoint from "@/core/endpoints/eInvoice/documentEndpoint";
 import DocumentSubmissionEndpoint from "@/core/endpoints/eInvoice/documentSubmissionEndpoint";
-import ValidateTinEndpoint from "@/core/endpoints/eInvoice/validateTinEndpoint";
+import TaxPayerQRCodeInfoEndpoint from "@/core/endpoints/eInvoice/taxPayerQRCodeInfoEndpoint";
+import TaxPayerTinEndpoint from "@/core/endpoints/eInvoice/taxPayerTinEndpoint";
 import DocumentTypeEndpoint from "@/core/endpoints/platform/documentTypeEndpoint";
 import LoginEndpoint from "@/core/endpoints/platform/loginEndpoint";
 import NotificationEndpoint from "@/core/endpoints/platform/notificationEndpoint";
 import IHttpClient from "@/core/IHttpClient";
 import ITokenStore from "@/core/ITokenStore";
-import DocumentType from "@/core/models/documentType";
-import DocumentTypeResponse from "@/core/models/documentTypeResponse";
-import LoginRequest from "@/core/models/loginRequest";
-import LoginResponse from "@/core/models/loginResponse";
 
 // Mocking the external dependencies
 jest.mock('../core/endpoints/platform/loginEndpoint.ts');
 jest.mock('../core/endpoints/platform/documentTypeEndpoint');
 jest.mock('../core/endpoints/platform/notificationEndpoint');
-jest.mock('../core/endpoints/eInvoice/validateTinEndpoint');
 jest.mock('../core/endpoints/eInvoice/documentEndpoint');
 jest.mock('../core/endpoints/eInvoice/documentSubmissionEndpoint');
+jest.mock('../core/endpoints/eInvoice/taxPayerTinEndpoint');
+jest.mock('../core/endpoints/eInvoice/taxPayerQRCodeInfoEndpoint');
 jest.mock('../core/tokenStore');
 jest.mock("../core/IHttpClient");
 
@@ -27,9 +25,11 @@ export class EInvoiceClientTestStep {
     mockLoginEndpoint: jest.Mocked<LoginEndpoint>;
     mockDocumentTypeEndpoint: jest.Mocked<DocumentTypeEndpoint>;
     mockNotificationEndpoint: jest.Mocked<NotificationEndpoint>;
-    mockValidateTinEndpoint: jest.Mocked<ValidateTinEndpoint>;
     mockDocumentEndpoint: jest.Mocked<DocumentEndpoint>;
     mockDocumentSubmissionEndpoint: jest.Mocked<DocumentSubmissionEndpoint>;
+    mockTaxPayerTinEndpoint: jest.Mocked<TaxPayerTinEndpoint>;
+    mockTaxPayerQRCodeInfoEndpoint: jest.Mocked<TaxPayerQRCodeInfoEndpoint>;
+
     mockHttpClient: jest.Mocked<IHttpClient>;
     mockTokenStore: jest.Mocked<ITokenStore>;
     baseUrl = new URL("https://example.com");
@@ -52,18 +52,20 @@ export class EInvoiceClientTestStep {
         this.mockLoginEndpoint = this.createMockEndpoint(LoginEndpoint);
         this.mockDocumentTypeEndpoint = this.createMockEndpoint(DocumentTypeEndpoint);
         this.mockNotificationEndpoint = this.createMockEndpoint(NotificationEndpoint);
-        this.mockValidateTinEndpoint = this.createMockEndpoint(ValidateTinEndpoint);
         this.mockDocumentEndpoint = this.createMockEndpoint(DocumentEndpoint);
         this.mockDocumentSubmissionEndpoint = this.createMockEndpoint(DocumentSubmissionEndpoint);
+        this.mockTaxPayerTinEndpoint = this.createMockEndpoint(TaxPayerTinEndpoint);
+        this.mockTaxPayerQRCodeInfoEndpoint = this.createMockEndpoint(TaxPayerQRCodeInfoEndpoint);
 
         // Instantiate the client with mocked dependencies
         this.client = new EInvoiceClient(
             this.mockLoginEndpoint,
             this.mockDocumentTypeEndpoint,
             this.mockNotificationEndpoint,
-            this.mockValidateTinEndpoint,
             this.mockDocumentEndpoint,
             this.mockDocumentSubmissionEndpoint,
+            this.mockTaxPayerTinEndpoint,
+            this.mockTaxPayerQRCodeInfoEndpoint,
             null
         );
     }
@@ -77,9 +79,10 @@ export class EInvoiceClientTestStep {
             this.mockLoginEndpoint,
             this.mockDocumentTypeEndpoint,
             this.mockNotificationEndpoint,
-            this.mockValidateTinEndpoint,
             this.mockDocumentEndpoint,
             this.mockDocumentSubmissionEndpoint,
+            this.mockTaxPayerTinEndpoint,
+            this.mockTaxPayerQRCodeInfoEndpoint,
             this.mockTokenStore
         );
         return this;

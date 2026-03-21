@@ -1,3 +1,4 @@
 export * from './documentEndpoint';
 export * from './documentSubmissionEndpoint';
-export * from './validateTinEndpoint';
+export * from './taxPayerTinEndpoint';
+export * from './taxPayerQRCodeInfoEndpoint';

@@ -1,6 +1,6 @@
 import { faker } from "@faker-js/faker/.";
 import { EInvoiceClientTestStep } from "./EInvoiceClient.test.step";
-import { cancelDocumentRequestBuilder, cancelDocumentResponseBuilder, documentDetailsBuilder, documentExtendedBuilder, documentTypeBuilder, documentTypeResponseBuilder, getDocumentDetailRequestBuilder, getDocumentRequestBuilder, getNotificationRequestBuilder, getNotificationResponseBuilder, getRecentDocumentRequest, getRecentDocumentResponse, getSubmissionRequestBuilder, getSubmissionResponseBuilder, loginRequestBuilder, loginResponseBuilder, searchDocumentRequestBuilder, searchDocumentResponseBuilder, submissionResponseBuilder, submitDocumentRequestBuilder, validateTinRequestBuilder } from "./builders/testDataBuilder";
+import { loginRequestBuilder, loginResponseBuilder, documentTypeResponseBuilder, documentTypeBuilder, getNotificationRequestBuilder, getNotificationResponseBuilder, validateTaxPayerTinRequestBuilder, searchTaxPayerTinRequestBuilder, searchTaxPayerTinResponseBuilder, searchTaxPayerQRCodeInfoRequestBuilder, searchTaxPayerQRCodeInfoResponseBuilder, submitDocumentRequestBuilder, submissionResponseBuilder, getSubmissionRequestBuilder, getSubmissionResponseBuilder, cancelDocumentRequestBuilder, cancelDocumentResponseBuilder, getRecentDocumentRequest, getRecentDocumentResponse, searchDocumentRequestBuilder, searchDocumentResponseBuilder, getDocumentRequestBuilder, documentExtendedBuilder, getDocumentDetailRequestBuilder, documentDetailsBuilder } from "./builders/testDataBuilder";
 
 describe('EInvoiceClient', () => {
     let step: EInvoiceClientTestStep;
@@ -120,19 +120,51 @@ describe('EInvoiceClient', () => {
         });
     });
 
-    describe('validateTinAsync', () => {
+    describe('validateTaxPayerTinAsync', () => {
         it('should return boolean', async () => {
-            const request = validateTinRequestBuilder.one();
+            const request = validateTaxPayerTinRequestBuilder.one();
             const expectedResponse = false;
 
             await step
                 .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockValidateTinEndpoint.validateTinAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.validateTinAsync.bind(step.client), request);
+                .GivenEndpointReturns(step.mockTaxPayerTinEndpoint.validateTinAsync, expectedResponse)
+                .WhenICallClientMethod(step.client.validateTaxPayerTinAsync.bind(step.client), request);
 
             step
                 .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockValidateTinEndpoint.validateTinAsync, request, "access-token");
+                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockTaxPayerTinEndpoint.validateTinAsync, request, "access-token");
+        });
+    });
+
+    describe('searchTaxPayerTinAsync', () => {
+        it('should return searchTaxPayerTinResponse', async () => {
+            const request = searchTaxPayerTinRequestBuilder.one();
+            const expectedResponse = searchTaxPayerTinResponseBuilder.one();
+
+            await step
+                .GivenClientWithTokenStore()
+                .GivenEndpointReturns(step.mockTaxPayerTinEndpoint.searchTinAsync, expectedResponse)
+                .WhenICallClientMethod(step.client.searchTaxPayerTinAsync.bind(step.client), request);
+
+            step
+                .ThenIExpectActualResponseToBe(expectedResponse)
+                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockTaxPayerTinEndpoint.searchTinAsync, request, "access-token");
+        });
+    });
+
+    describe('searchTaxPayerQRCodeInfoAsync', () => {
+        it('should return searchTaxPayerQRCodeInfoResponse', async () => {
+            const request = searchTaxPayerQRCodeInfoRequestBuilder.one();
+            const expectedResponse = searchTaxPayerQRCodeInfoResponseBuilder.one();
+
+            await step
+                .GivenClientWithTokenStore()
+                .GivenEndpointReturns(step.mockTaxPayerQRCodeInfoEndpoint.searchQRCodeInfo, expectedResponse)
+                .WhenICallClientMethod(step.client.searchTaxPayerQRCodeInfoAsync.bind(step.client), request);
+
+            step
+                .ThenIExpectActualResponseToBe(expectedResponse)
+                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockTaxPayerQRCodeInfoEndpoint.searchQRCodeInfo, request, "access-token");
         });
     });
 

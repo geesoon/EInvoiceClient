@@ -31,9 +31,13 @@ import RecentDocumentResult from "@/core/models/recentDocument";
 import SearchDocumentRequest from "@/core/models/searchDocumentRequest";
 import SearchDocumentResponse from "@/core/models/searchDocumentResponse";
 import SearchDocumentResult from "@/core/models/searchDocumentResult";
+import SearchTaxPayerQRCodeInfoRequest from "@/core/models/searchTaxPayerQRCodeInfoRequest";
+import SearchTaxPayerQRCodeInfoResponse from "@/core/models/SearchTaxPayerQRCodeInfoResponse";
+import SearchTaxPayerTinRequest from "@/core/models/searchTaxPayerTinRequest";
+import SearchTaxPayerTinResponse from "@/core/models/searchTaxPayerTinResponse";
 import StandardErrorResponse from "@/core/models/standardErrorResponse";
 import SubmitDocumentRequest from "@/core/models/submitDocumentRequest";
-import ValidateTinRequest from "@/core/models/validateTinRequest";
+import ValidateTaxPayerTinRequest from "@/core/models/validateTaxPayerTinRequest";
 import ValidationStepResult from "@/core/models/validationStepResult";
 import WorkFlowParameter from "@/core/models/workflowParameter";
 import { faker } from "@faker-js/faker/.";
@@ -162,11 +166,56 @@ export const getNotificationResponseBuilder = build<GetNotificationResponse>({
     }
 });
 
-export const validateTinRequestBuilder = build<ValidateTinRequest>({
+export const validateTaxPayerTinRequestBuilder = build<ValidateTaxPayerTinRequest>({
     fields: {
         tin: faker.string.uuid(),
         idType: faker.string.uuid(),
         idValue: faker.string.uuid(),
+    }
+});
+
+export const searchTaxPayerTinRequestBuilder = build<SearchTaxPayerTinRequest>({
+    fields: {
+        taxpayerName: faker.string.uuid(),
+        idType: faker.string.uuid(),
+        idValue: faker.string.uuid(),
+        fileType: faker.string.uuid(),
+    }
+});
+
+export const searchTaxPayerTinResponseBuilder = build<SearchTaxPayerTinResponse>({
+    fields: {
+        tin: faker.string.uuid(),
+    }
+});
+
+export const searchTaxPayerQRCodeInfoRequestBuilder = build<SearchTaxPayerQRCodeInfoRequest>({
+    fields: {
+        qrCodeText: faker.string.uuid(),
+    }
+});
+
+export const searchTaxPayerQRCodeInfoResponseBuilder = build<SearchTaxPayerQRCodeInfoResponse>({
+    fields: {
+        tin: faker.string.uuid(),
+        name: faker.string.uuid(),
+        idType: faker.string.uuid(),
+        idNumber: faker.string.uuid(),
+        sst: faker.string.uuid(),
+        email: faker.string.uuid(),
+        contactNumber: faker.string.uuid(),
+        ttx: faker.string.uuid(),
+        businessActivityDescriptionBM: faker.string.uuid(),
+        businessActivityDescriptionEN: faker.string.uuid(),
+        msic: faker.string.uuid(),
+        addressLine0: faker.string.uuid(),
+        addressLine1: faker.string.uuid(),
+        addressLine2: faker.string.uuid(),
+        postalZone: faker.string.uuid(),
+        city: faker.string.uuid(),
+        state: faker.string.uuid(),
+        country: faker.string.uuid(),
+        generatedTimestamp: faker.string.uuid(),
     }
 });
 

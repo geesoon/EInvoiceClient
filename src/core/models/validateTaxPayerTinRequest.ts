@@ -1,7 +1,7 @@
-class ValidateTinRequest {
+class ValidateTaxPayerTinRequest {
     public tin: string;
     public idType: string;
     public idValue: string;
 }
 
-export default ValidateTinRequest;
+export default ValidateTaxPayerTinRequest;

@@ -18,8 +18,12 @@ import SearchDocumentRequest from "./models/searchDocumentRequest";
 import SearchDocumentResponse from "./models/searchDocumentResponse";
 import SubmitDocumentRequest from "./models/submitDocumentRequest";
 import SubmitDocumentResponse from "./models/submitDocumentResponse";
-import ValidateTinRequest from "./models/validateTinRequest";
 import DocumentType from "./models/documentType";
+import SearchTaxPayerTinRequest from "./models/searchTaxPayerTinRequest";
+import SearchTaxPayerTinResponse from "./models/searchTaxPayerTinResponse";
+import SearchTaxPayerQRCodeInfoRequest from "./models/searchTaxPayerQRCodeInfoRequest";
+import SearchTaxPayerQRCodeInfoResponse from "./models/SearchTaxPayerQRCodeInfoResponse";
+import ValidateTaxPayerTinRequest from "./models/validateTaxPayerTinRequest";
 
 interface IEInvoiceClient {
     // Platform
@@ -30,7 +34,9 @@ interface IEInvoiceClient {
     getNotificationAsync(request: GetNotificationRequest): Promise<GetNotificationResponse>;
 
     // E-Invoice
-    validateTinAsync(request: ValidateTinRequest): Promise<boolean>;
+    validateTaxPayerTinAsync(request: ValidateTaxPayerTinRequest): Promise<boolean>;
+    searchTaxPayerTinAsync(request: SearchTaxPayerTinRequest): Promise<SearchTaxPayerTinResponse>;
+    searchTaxPayerQRCodeInfoAsync(request: SearchTaxPayerQRCodeInfoRequest): Promise<SearchTaxPayerQRCodeInfoResponse>;
     submitDocumentsAsync(request: SubmitDocumentRequest): Promise<SubmitDocumentResponse>;
     getSubmissionAsync(request: GetSubmissionRequest): Promise<GetSubmissionResponse>;
     cancelDocumentAsync(request: CancelDocumentRequest): Promise<CancelDocumentResponse>;
