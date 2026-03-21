@@ -7,7 +7,7 @@ import StandardErrorResponse from "@/core/models/standardErrorResponse";
 import ApiError from "@/core/models/apiError";
 
 class TaxPayerQRCodeInfoEndpoint extends Endpoint {
-    private static readonly relativePath: string = "api/v1.0/taxpayer/qrcodeinfo/"
+    private static readonly relativePath: string = "api/v1.0/taxpayer/qrcodeinfo"
 
     constructor(baseURL: URL, httpClient: IHttpClient) {
         super(baseURL, TaxPayerQRCodeInfoEndpoint.relativePath, httpClient);
