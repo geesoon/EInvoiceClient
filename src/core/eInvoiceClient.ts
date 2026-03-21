@@ -34,11 +34,12 @@ import SearchTaxPayerQRCodeInfoResponse from "./models/SearchTaxPayerQRCodeInfoR
 import SearchTaxPayerQRCodeInfoRequest from "./models/searchTaxPayerQRCodeInfoRequest";
 import SearchTaxPayerTinResponse from "./models/searchTaxPayerTinResponse";
 import SearchTaxPayerTinRequest from "./models/searchTaxPayerTinRequest";
+import IEInvoiceClient from "./IEInvoiceClient";
 
 /**
  * This class is the facade of all eInvoice endpoints available
  */
-class EInvoiceClient implements EInvoiceClient {
+class EInvoiceClient implements IEInvoiceClient {
     // Platform
     private readonly loginEndpoint: LoginEndpoint;
     private readonly documentTypeEndpoint: DocumentTypeEndpoint;
