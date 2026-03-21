@@ -1,4 +1,3 @@
-import ValidateTinEndpoint from "./endpoints/eInvoice/validateTinEndpoint";
 import DocumentTypeEndpoint from "./endpoints/platform/documentTypeEndpoint";
 import LoginEndpoint from "./endpoints/platform/loginEndpoint";
 import NotificationEndpoint from "./endpoints/platform/notificationEndpoint";
@@ -11,7 +10,7 @@ import LoginResponse from "./models/loginResponse";
 import GetNotificationRequest from "./models/getNotificationRequest";
 import GetNotificationResponse from "./models/getNotificationResponse";
 import Session from "./models/session";
-import ValidateTinRequest from "./models/validateTinRequest";
+import ValidateTaxPayerTinRequest from "./models/validateTaxPayerTinRequest";
 import TokenStore from "./tokenStore";
 import DocumentEndpoint from "./endpoints/eInvoice/documentEndpoint";
 import DocumentSubmissionEndpoint from "./endpoints/eInvoice/documentSubmissionEndpoint";
@@ -29,6 +28,12 @@ import DocumentDetails from "./models/documentDetail";
 import DocumentExtended from "./models/documentExtended";
 import GetDocumentRequest from "./models/getDocumentRequest";
 import GetDocumentDetailRequest from "./models/getDocumentDetailRequest";
+import TaxPayerQRCodeInfoEndpoint from "./endpoints/eInvoice/taxPayerQRCodeInfoEndpoint";
+import TaxPayerTinEndpoint from "./endpoints/eInvoice/taxPayerTinEndpoint";
+import SearchTaxPayerQRCodeInfoResponse from "./models/SearchTaxPayerQRCodeInfoResponse";
+import SearchTaxPayerQRCodeInfoRequest from "./models/searchTaxPayerQRCodeInfoRequest";
+import SearchTaxPayerTinResponse from "./models/searchTaxPayerTinResponse";
+import SearchTaxPayerTinRequest from "./models/searchTaxPayerTinRequest";
 
 /**
  * This class is the facade of all eInvoice endpoints available
@@ -40,9 +45,10 @@ class EInvoiceClient implements EInvoiceClient {
     private readonly notificationEndpoint: NotificationEndpoint;
 
     // E-Invoice
-    private readonly validateTinEndpoint: ValidateTinEndpoint;
     private readonly documentEndpoint: DocumentEndpoint;
     private readonly documentSubmissionEndpoint: DocumentSubmissionEndpoint;
+    private readonly taxPayerTinEndpoint: TaxPayerTinEndpoint;
+    private readonly taxPayerQRCodeInfoEndpoint: TaxPayerQRCodeInfoEndpoint;
 
     private tokenStore: ITokenStore | null = null;
 
@@ -50,18 +56,20 @@ class EInvoiceClient implements EInvoiceClient {
         loginEndpoint: LoginEndpoint,
         documentTypeEndpoint: DocumentTypeEndpoint,
         notificationEndpoint: NotificationEndpoint,
-        validateTinEndpoint: ValidateTinEndpoint,
         documentEndpoint: DocumentEndpoint,
         documentSubmissionEndpoint: DocumentSubmissionEndpoint,
+        taxPayerTinEndpoint: TaxPayerTinEndpoint,
+        taxPayerQRCodeInfoEndpoint: TaxPayerQRCodeInfoEndpoint,
         tokenStore: ITokenStore | null = null
     ) {
         this.tokenStore = tokenStore;
         this.loginEndpoint = loginEndpoint;
         this.documentTypeEndpoint = documentTypeEndpoint;
         this.notificationEndpoint = notificationEndpoint;
-        this.validateTinEndpoint = validateTinEndpoint;
         this.documentEndpoint = documentEndpoint;
         this.documentSubmissionEndpoint = documentSubmissionEndpoint;
+        this.taxPayerTinEndpoint = taxPayerTinEndpoint;
+        this.taxPayerQRCodeInfoEndpoint = taxPayerQRCodeInfoEndpoint;
     }
 
     /**
@@ -120,8 +128,17 @@ class EInvoiceClient implements EInvoiceClient {
      * @param request 
      * @returns 
      */
-    async validateTinAsync(request: ValidateTinRequest): Promise<boolean> {
-        return await this.validateTinEndpoint.validateTinAsync(request, this.getAccessToken());
+    async validateTaxPayerTinAsync(request: ValidateTaxPayerTinRequest): Promise<boolean> {
+        return await this.taxPayerTinEndpoint.validateTinAsync(request, this.getAccessToken());
+    }
+
+    /**
+     * This API allows taxpayers to search for a tax payer by their TIN.
+     * @param request 
+     * @returns 
+     */
+    async searchTaxPayerTinAsync(request: SearchTaxPayerTinRequest): Promise<SearchTaxPayerTinResponse> {
+        return await this.taxPayerTinEndpoint.searchTinAsync(request, this.getAccessToken());
     }
 
     /**
@@ -194,6 +211,15 @@ class EInvoiceClient implements EInvoiceClient {
      */
     async getDocumentDetailAsync(request: GetDocumentDetailRequest): Promise<DocumentDetails> {
         return await this.documentEndpoint.getDocumentDetailAsync(request, this.getAccessToken());
+    }
+
+    /**
+     * This API allows taxpayers to retrieve information about a tax payer's QR code.
+     * @param request 
+     * @returns 
+     */
+    async searchTaxPayerQRCodeInfoAsync(request: SearchTaxPayerQRCodeInfoRequest): Promise<SearchTaxPayerQRCodeInfoResponse> {
+        return await this.taxPayerQRCodeInfoEndpoint.searchQRCodeInfo(request, this.getAccessToken());
     }
 
     private getAccessToken(): string {

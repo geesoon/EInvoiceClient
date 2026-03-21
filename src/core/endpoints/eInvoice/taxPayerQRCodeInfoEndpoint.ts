@@ -13,7 +13,7 @@ class TaxPayerQRCodeInfoEndpoint extends Endpoint {
         super(baseURL, TaxPayerQRCodeInfoEndpoint.relativePath, httpClient);
     }
 
-    public async SearchQRCodeInfo(request: SearchTaxPayerQRCodeInfoRequest, accessToken: string): Promise<SearchTaxPayerQRCodeInfoResponse> {
+    public async searchQRCodeInfo(request: SearchTaxPayerQRCodeInfoRequest, accessToken: string): Promise<SearchTaxPayerQRCodeInfoResponse> {
         const config = this.getBaseRequestConfig(accessToken);
         const url = `${this.fullUrl}/${request.qrCodeText}`;
         const response = await this.httpClient.get(url, {}, config);
@@ -23,7 +23,7 @@ class TaxPayerQRCodeInfoEndpoint extends Endpoint {
         }
 
         const standardErrorResponse = this.handleResponse<StandardErrorResponse>(response, StandardErrorResponse);
-        throw new ApiError(`Submit documents not successful: ${standardErrorResponse.errorCode}`, response.status, standardErrorResponse);
+        throw new ApiError(`Search tax payer QR code info not successful: ${standardErrorResponse.errorCode}`, response.status, standardErrorResponse);
     }
 }
 
