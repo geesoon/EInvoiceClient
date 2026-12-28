@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch ../../src/gateway/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "rotate-encryption-key": "node dist/rotateEncryptionKey.js",
-    "test": "node --import tsx --test src/*.test.ts"
+    "test": "node --import tsx --test ../../src/gateway/*.test.ts"
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.10",

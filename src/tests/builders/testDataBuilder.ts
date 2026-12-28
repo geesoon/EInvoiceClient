@@ -317,7 +317,7 @@ export const cancelDocumentResponseBuilder = build<CancelDocumentResponse>({
     }
 });
 
-export const getRecentDocumentRequest = build<GetRecentDocumentRequest>({
+export const getRecentDocumentRequestBuilder = build<GetRecentDocumentRequest>({
     fields: {
         pageNo: faker.number.int(),
         pageSize: faker.number.int(),

@@ -2,6 +2,8 @@
 
 This repository contains the existing TypeScript MyInvois SDK and an npm-workspace gateway implementation.
 
+All application source now lives under the root `src/` directory: the SDK remains in `src/core` and `src/tests`, the Angular admin is in `src/admin`, and the gateway is in `src/gateway`. The `apps/admin` and `apps/gateway` directories hold their workspace manifests and build configuration.
+
 ## Gateway quickstart
 
 Requirements:

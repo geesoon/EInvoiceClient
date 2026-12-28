@@ -1,7 +1,5 @@
 {
-    "watch": [
-        "src"
-    ],
-    "ext": "ts",
-    "exec": "npx ts-node -r tsconfig-paths/register src/index.ts"
+  "watch": ["src/gateway"],
+  "ext": "ts",
+  "exec": "npx tsx src/gateway/index.ts"
 }

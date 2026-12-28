@@ -1,6 +1,6 @@
 module.exports = {
   roots: ["<rootDir>/src"],
-  testMatch: ["<rootDir>/src/**/*.test.ts"],
+  testMatch: ["<rootDir>/src/tests/**/*.test.ts"],
   // Other Jest configurations...
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
