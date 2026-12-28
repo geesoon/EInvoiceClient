@@ -107,8 +107,7 @@ export async function buildApp(config: GatewayConfig, database: DatabaseSync): P
   app.register(fastifyStatic, {
     root: resolve(sourceDir, "../../admin/dist/admin/browser"),
     prefix: "/admin/",
-    wildcard: false,
-    decorateReply: false
+    wildcard: false
   });
   app.get("/admin", async (_request, reply) => reply.redirect("/admin/"));
   app.get("/admin/*", async (_request, reply) => {

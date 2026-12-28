@@ -18,6 +18,16 @@ test("gateway API flow ingests invoices, imports a batch, exposes errors and ret
     BOOTSTRAP_API_KEY: apiKey
   }), database);
   try {
+    const adminShell = await app.inject({ method: "GET", url: "/admin/" });
+    assert.equal(adminShell.statusCode, 200);
+    assert.match(adminShell.headers["content-type"] ?? "", /text\/html/);
+    assert.match(adminShell.body, /<app-root><\/app-root>/);
+    const stylesheetPath = adminShell.body.match(/href="([^"]+\.css)"/)?.[1];
+    assert.ok(stylesheetPath, "Angular shell should reference its compiled stylesheet");
+    const stylesheet = await app.inject({ method: "GET", url: `/admin/${stylesheetPath}` });
+    assert.equal(stylesheet.statusCode, 200);
+    assert.match(stylesheet.body, /\.bg-slate-50/);
+
     const invoice = {
       documentType: "01",
       invoiceNumber: "E2E-INV-001",

@@ -50,10 +50,10 @@ Use the existing SDK package exports as documented in prior SDK examples.
 
 ```bash
 npm test
-npm run build --workspace=@geesoon/einvoice-gateway
-npm test --workspace=@geesoon/einvoice-gateway
 npm run build --workspace=admin
 npm test --workspace=admin
+npm run build --workspace=@geesoon/einvoice-gateway
+npm test --workspace=@geesoon/einvoice-gateway
 npm audit --audit-level=low
 ```
 
