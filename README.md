@@ -1,31 +1,66 @@
-# EInvoiceClient Node Package
-This package is meant to be a typescript sdk for developer to easily integrate the api from e-hasil providing all endpoints and models needed.
+# EInvoiceClient and Open-Source MyInvois Gateway
 
-# Entry Point
-A factory class is provided to create client for both pre-prod and prod environment, insert the baseUrl accordingly. [Refer to the base urls from the official website](https://sdk.myinvois.hasil.gov.my/faq/#what-are-the-environment-urls).
+This repository contains the existing TypeScript MyInvois SDK and an npm-workspace gateway implementation.
 
-```
-const baseUrl = new URL("<base url here>");
-const eInvoiceClient = EInvoiceClientFactory.createClient(baseUrl);
-```
+## Gateway quickstart
 
-# Supported Endpoints
-`IEInvoiceClient` is the facade to all the endpoints, both [platform](https://sdk.myinvois.hasil.gov.my/api/) and [e-invoice](https://sdk.myinvois.hasil.gov.my/einvoicingapi/), from LHDN website.
+Requirements:
 
-For example:
+- Node.js 22+
+- npm
+- SQLite
 
-Login endpoint
-```
-const clientId = "<your client id>"
-const clientSecret = "<your client secret>"
-const loginRequest = new LoginRequest(clientId, clientSecret, null);
-await eInvoiceClient.loginAsync(loginRequest);
+Generate a 32-byte encryption key and choose a bootstrap API key:
+
+```bash
+openssl rand -hex 32
 ```
 
-Get document type
-```
-const documents = await eInvoiceClient.getDocumentTypeAsync();
+Start:
+
+```bash
+ENCRYPTION_KEY=<64 hexadecimal characters> \
+BOOTSTRAP_API_KEY=<at least 16 characters> \
+npm start --workspace=@geesoon/einvoice-gateway
 ```
 
-# Error Handling
-Api call error from LHDN is wrapped within [ApiError](https://github.com/geesoon/EInvoiceClient/blob/main/src/core/models/apiError.ts) class and bubble up to the sdk caller.
+Docker Compose:
+
+```bash
+ENCRYPTION_KEY=<64 hexadecimal characters> \
+BOOTSTRAP_API_KEY=<at least 16 characters> \
+docker compose up --build
+```
+
+Routes:
+
+- `/health`
+- `/docs` — Swagger UI
+- `/admin/` — Angular admin foundation
+- `/api/v1/*` — gateway API
+- `/r/:receiptToken` — buyer receipt portal
+
+The gateway stores data in SQLite by default. Set `DATABASE_URL` to a SQLite path or `file:` URL.
+
+## SDK
+
+Use the existing SDK package exports as documented in prior SDK examples.
+
+```bash
+npm test
+npm run build --workspace=@geesoon/einvoice-gateway
+npm test --workspace=@geesoon/einvoice-gateway
+```
+
+## Angular admin
+
+```bash
+npm run build --workspace=admin
+npm start --workspace=admin
+```
+
+The gateway serves built Angular assets from `/admin/`.
+
+## Stage caveats
+
+Implementation caveats are tracked in [gateway_caveats.md](docs/gateway_caveats.md). Stage 3 is draft-only and must not be used for live submission until official LHDN UBL/signing documentation and sandbox fixtures are supplied and validated.

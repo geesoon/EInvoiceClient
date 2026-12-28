@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  color: #17202a;
+  font-family: system-ui, sans-serif;
+}
+
+.shell {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+a {
+  color: #1565c0;
+}
