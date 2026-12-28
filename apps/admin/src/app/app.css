@@ -16,6 +16,27 @@ nav {
   margin-bottom: 2rem;
 }
 
+header { display: flex; align-items: center; justify-content: space-between; }
+section { margin: 1.5rem 0; }
+button, input, select { font: inherit; padding: .45rem .65rem; }
+button { cursor: pointer; }
+.login { max-width: 30rem; margin: 12vh auto; padding: 1.5rem; border: 1px solid #d7dde3; border-radius: .5rem; }
+.login form, .toolbar { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
+.login label { flex: 1; }
+.login input { display: block; width: 100%; box-sizing: border-box; margin-top: .35rem; }
+.error { color: #a21b1b; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin: .75rem 0 1.5rem; }
+th, td { padding: .6rem; border-bottom: 1px solid #d7dde3; text-align: left; vertical-align: top; }
+.badge { display: inline-block; padding: .15rem .45rem; background: #e8eff7; border-radius: 1rem; }
+.details { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: .6rem; }
+.details dt { font-weight: 650; }
+.details dd { margin: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+.cards article { display: grid; gap: .35rem; padding: 1rem; background: #f1f4f7; border-radius: .45rem; }
+.cards strong { font-size: 1.5rem; }
+pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; }
+
 a {
   color: #1565c0;
 }

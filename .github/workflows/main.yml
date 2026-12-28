@@ -1,28 +1,51 @@
-name: Run Tests
+name: Build and verify
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v2
-
+      - name: Check out repository
+        uses: actions/checkout@v4
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Run Jest tests
-        run: npm test
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check dependency advisories
+        run: npm audit --audit-level=low
+      - name: Test SDK
+        run: npm test -- --runInBand
+      - name: Build gateway
+        run: npm run build --workspace=@geesoon/einvoice-gateway
+      - name: Test gateway
+        run: npm test --workspace=@geesoon/einvoice-gateway
+      - name: Build Angular admin
+        run: npm run build --workspace=admin
+      - name: Test Angular admin
+        run: npm test --workspace=admin
+      - name: Build container
+        run: docker build --tag einvoice-gateway:ci .
+      - name: Smoke test container
+        run: |
+          docker run --detach --rm --name einvoice-gateway-smoke \
+            -p 3000:3000 \
+            -e ENCRYPTION_KEY=1111111111111111111111111111111111111111111111111111111111111111 \
+            -e BOOTSTRAP_API_KEY=ci-bootstrap-key-0123456789 \
+            einvoice-gateway:ci
+          trap 'docker rm --force einvoice-gateway-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:3000/health; then exit 0; fi
+            sleep 2
+          done
+          exit 1

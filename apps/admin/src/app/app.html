@@ -1,6 +1,18 @@
 <main class="shell">
+  @if (!signedIn()) {
+  <section class="login">
+    <h1>E-Invoice Gateway</h1>
+    <p>Sign in with an active gateway admin API key. The browser exchanges it for a short-lived session.</p>
+    <form (submit)="$event.preventDefault(); signIn()">
+      <label>Admin API key <input type="password" autocomplete="current-password" [value]="apiKey()" (input)="apiKey.set($any($event.target).value)" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+    @if (error()) { <p class="error">{{ error() }}</p> }
+  </section>
+  } @else {
   <header>
     <h1>E-Invoice Gateway</h1>
+    <button type="button" (click)="signOut()">Sign out</button>
   </header>
   <nav>
     <a routerLink="/dashboard">Dashboard</a>
@@ -8,4 +20,5 @@
     <a routerLink="/invoices">Invoices</a>
   </nav>
   <router-outlet />
+  }
 </main>

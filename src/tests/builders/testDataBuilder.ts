@@ -40,7 +40,7 @@ import SubmitDocumentRequest from "@/core/models/submitDocumentRequest";
 import ValidateTaxPayerTinRequest from "@/core/models/validateTaxPayerTinRequest";
 import ValidationStepResult from "@/core/models/validationStepResult";
 import WorkFlowParameter from "@/core/models/workflowParameter";
-import { faker } from "@faker-js/faker/.";
+import { faker } from "../testFaker";
 import { build, oneOf } from "@jackfranklin/test-data-bot";
 
 export const loginRequestBuilder = () => {

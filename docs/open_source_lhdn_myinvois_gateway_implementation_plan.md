@@ -256,6 +256,7 @@ The repository is an evolving implementation rather than a completed gateway. Th
 | 8 — Angular UI/docs | Foundation | Angular routed shell, `/admin/`, `/docs` Swagger UI, README/Docker quickstart | Admin API integration, real authentication/CSRF, complete route schemas, Docker verification, UI tests |
 | 9 — Live certification | **Sequenced / blocked** | Mocked OAuth/TIN/submit/poll/cancel orchestration and official public fixtures | Real sandbox credentials/PFX and accepted live signing/submission evidence |
 | 10 — Pipeline hardening | Partial | Stale SQLite processing lease recovery, admin job listing/manual retry and audit migration | PostgreSQL/`SKIP LOCKED`, broader retry/dead-letter operations and operational tests |
+| 11 — User-facing completion | Partial | Angular dashboard, tenant overview, invoice/error inspector, batch upload, job/dead-letter listing and retry now use gateway APIs; browser API keys exchange for HttpOnly SameSite sessions with CSRF protection | Buyer TIN pre-validation/base URL, editable tenant settings, batch multipart integration tests, consolidation period policy, notification delivery lifecycle; browser sessions are process-local |
 
 ### 8.2 Remaining work beyond the original 5 phases
 
@@ -289,19 +290,21 @@ This sequence is not complete until performed against sandbox credentials and a 
 
 #### Stage 11 — User-facing completion
 
-1. Integrate Angular tenant, invoice, batch, retry and error-inspector screens.
-2. Replace API-key-only browser administration with a session/CSRF or equivalent production authentication design.
+1. Integrate Angular tenant, invoice, batch, retry and error-inspector screens. **Implemented as an initial API-backed admin slice.** Tenant settings are read-only; changes still use the API.
+2. Replace API-key-only browser administration with a session/CSRF or equivalent production authentication design. **Implemented:** API key is exchanged at sign-in for an eight-hour HttpOnly/SameSite session cookie; unsafe requests require a CSRF header. Set `ADMIN_COOKIE_SECURE=true` when serving over HTTPS. Sessions are in-memory and do not support multiple gateway processes without sticky routing.
 3. Wire buyer TIN pre-validation and external base URL handling.
-4. Complete batch multipart integration and consolidation period policy.
+4. Complete batch multipart integration and consolidation period policy. The UI now submits multipart CSV/XLSX uploads; integration coverage and explicit period policy remain.
 5. Complete PDF/webhook/SMTP retry and delivery lifecycle.
 
 #### Stage 12 — Production release and operations
 
-1. Complete Docker daemon/Compose validation and the single-container packaging path.
-2. Complete dependency audit remediation and supply-chain/license review.
-3. Add CI: SDK tests, gateway tests, Angular build/tests, migrations and container build.
-4. Add OpenAPI route schemas and end-to-end API tests.
-5. Complete security review, secret rotation, backup/restore, monitoring and accessibility.
+Progress: npm lockfile install and dependency remediation completed; the last successful online audit reported zero findings, but the 2026-12-28 refresh could not reach the npm registry. CI covers SDK/gateway tests, Angular build/tests, low-severity-or-higher audit findings, and Docker build plus health smoke test. All current gateway API routes and `/health` have OpenAPI operations, and an API-level flow covers invoice, batch, retry, and audit behavior. `docs/OPERATIONS.md` records backup/restore and API-key rotation, and a tested command re-encrypts tenant vault fields. `docs/DEPENDENCY_REVIEW.md` records the lockfile license inventory and limitations. Compose config parses locally. The Docker daemon was unavailable in this workspace, so image build/runtime were not verified here.
+
+1. Complete Docker daemon/Compose validation and the single-container packaging path. **Image build and runtime smoke test are delegated to CI; local daemon verification remains.**
+2. Complete dependency audit remediation and supply-chain/license review. **The last successful online audit reported zero findings; the current advisory refresh is blocked by registry DNS failure. A local lockfile license inventory is recorded; maintainer/legal license review remains.**
+3. Add CI: SDK tests, gateway tests, Angular build/tests, migrations and container build. **Implemented; migration execution is covered through gateway tests.**
+4. Add OpenAPI route schemas and end-to-end API tests. **All `/api/v1` routes and `/health` now have tagged operation summaries, auth schemes, request/response contracts, and a catalog assertion. API-level tests cover ingestion, listing/detail, multipart batch/error download, retry, auth, and audit effects. Further contract edge cases remain.**
+5. Add [security review notes](SECURITY_REVIEW.md), operations documentation for backup/restore, and a tested SQLite vault-key rotation command. External security assessment, automated backup scheduling, monitoring/alert integration, and accessibility review remain.
 6. Perform sandbox/production launch validation only after Stage 9 certification.
 
 The detailed unresolved-item checklist is maintained in [gateway_caveats.md](gateway_caveats.md).
