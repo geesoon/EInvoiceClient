@@ -1,0 +1,16 @@
+services:
+  gateway:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: /data/gateway.sqlite
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY to 64 hexadecimal characters}
+      BOOTSTRAP_API_KEY: ${BOOTSTRAP_API_KEY:?Set BOOTSTRAP_API_KEY to at least 16 characters}
+    volumes:
+      - gateway-data:/data
+
+volumes:
+  gateway-data:

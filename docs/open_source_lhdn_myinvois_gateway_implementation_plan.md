@@ -1,0 +1,239 @@
+# Open-Source LHDN MyInvois Gateway — Technical Implementation Plan
+
+> **Purpose:** This document is a complete, implementation-ready architectural blueprint for an open-source, self-hostable automated e-Invoice submission gateway for Malaysian SMEs integrating with **LHDN MyInvois (API v1.0 / v1.1)**. It is designed to be handed directly to an AI coding agent or engineering team for implementation.
+
+---
+
+## 1. Project Goals & Design Principles
+
+1. **Zero-Friction Self-Hosting:** Deployable as a **single Docker container** with **SQLite** as the default embedded database (zero external dependencies like Redis or RabbitMQ required). Optionally supports **PostgreSQL** via environment variable (`DATABASE_URL`) for high-volume SMEs.
+2. **Bring-Your-Own-Credentials (BYOC):** Each SME supplies their own LHDN `Client ID`, `Client Secret`, `TIN`, `BRN`, and X.509 digital certificate (`.pfx`/`.p12`). Credentials and certificates are encrypted at rest using AES-256-GCM.
+3. **Abstraction Over Complexity:** SMEs send flat, human-readable JSON, upload CSV/Excel files, or use a Buyer Self-Service QR link. The gateway handles **MSIC/classification mapping, UBL 2.1 serialization, XAdES/JSON digital signing, OAuth token caching, rate-limit backoff, polling, and 72-hour lifecycle tracking**.
+4. **Resilient & Asynchronous:** Decouples invoice ingestion from LHDN submission using an internal, database-backed durable job queue and background worker loop.
+
+---
+
+## 2. Recommended Tech Stack (AI Implementation Defaults)
+
+*If the user does not override these, use the following defaults for fast single-container packaging and strong typing:*
+
+* **Backend Runtime:** Node.js (TypeScript) with Fastify/Hono **OR** Python (FastAPI) **OR** Go (single binary). *(Recommended: **TypeScript / Node.js 22** or **Python 3.12 + FastAPI** for easy XML/JSON crypto & UBL 2.1 library support).*
+* **Database / ORM:** SQLite (default, WAL mode enabled) with optional PostgreSQL via Drizzle ORM / Prisma (TS) or SQLAlchemy/SQLModel (Python).
+* **Frontend Dashboard & Buyer Portal:** Embedded SPA (React + Vite + Tailwind CSS) compiled to static assets and served directly by the backend container.
+* **PDF Generation:** Lightweight HTML-to-PDF renderer or native PDF library with embedded QR code generation (encoding LHDN's validation URL).
+* **Containerization:** Single multi-stage `Dockerfile` + `docker-compose.yml`.
+
+---
+
+## 3. Overall System Architecture
+
+```text
++-----------------------------------------------------------------------------+
+|                         UPSTREAM INGESTION (SMEs)                           |
+|  [POS / ERP / E-Com]     [Non-Tech SME]           [Walk-in B2C Buyer]       |
+|   Simplified REST         CSV/XLSX Upload         QR / Self-Service Web     |
++-----------+---------------------+-------------------------+-----------------+
+            |                     |                         |
+            v                     v                         v
++-----------------------------------------------------------------------------+
+|                SINGLE-CONTAINER OPEN-SOURCE MYINVOIS GATEWAY                |
+|                                                                             |
+|  +-----------------------+  +-----------------------+  +-----------------+  |
+|  | 1. API & Web Gateway  |  | 2. Batch & QR Module  |  | 3. Admin Web UI |  |
+|  | - Auth (API Keys)     |  | - CSV/XLSX Parser     |  | - Config / Cert |  |
+|  | - Idempotency Guard   |  | - Receipt QR Session  |  | - Logs & Retry  |  |
+|  | - Schema Validation   |  | - Consolidation Cron  |  | - PDF Viewer    |  |
+|  +-----------+-----------+  +-----------+-----------+  +--------+--------+  |
+|              |                          |                       |           |
+|              +------------+-------------+-----------------------+           |
+|                           v                                                 |
+|  +-----------------------------------------------------------------------+  |
+|  |                   4. Persistent Data Layer (SQLite/PG)                |  |
+|  |   invoices | submission_batches | job_queue | tenant_config | audits  |  |
+|  +-------------------------------+---------------------------------------+  |
+|                                  |                                          |
+|                                  v                                          |
+|  +-----------------------------------------------------------------------+  |
+|  |              5. Internal Durable Background Worker                    |  |
+|  |  [TIN Validator] -> [UBL 2.1 Mapper] -> [X.509 Signer] -> [Submitter] |  |
+|  |  [Submission Poller] -> [429 Backoff] -> [Webhook / Email PDF Sender] |  |
+|  +-------------------------------+---------------------------------------+  |
++----------------------------------|------------------------------------------+
+                                   | HTTPS (OAuth 2.0 + JSON/XML)
+                                   v
++-----------------------------------------------------------------------------+
+|                    DOWNSTREAM: LHDN MyInvois Platform                       |
+|   /connect/token | /validate | /documentsubmissions | /documents/{uuid}     |
++-----------------------------------------------------------------------------+
+```
+
+---
+
+## 4. Component Breakdown & Responsibilities
+
+### Component 1: Configuration & Security Vault (`config_vault`)
+* **Responsibilities:**
+  * Store and manage SME taxpayer profile (Name, TIN, BRN/NRIC, SST No., MSIC Code, Business Activity Description, Address).
+  * Manage LHDN environment toggle (`sandbox` vs `production`).
+  * Securely encrypt/decrypt `client_id`, `client_secret`, and `.pfx`/`.p12` certificate binary + passphrase at rest using a master `ENCRYPTION_KEY` from env vars.
+  * Manage API keys for upstream POS/ERP integrations.
+
+### Component 2: Ingestion API & Idempotency Guard (`ingestion_api`)
+* **Responsibilities:**
+  * Expose simplified REST endpoints (see Section 6).
+  * Validate incoming payloads (currency, line item totals, tax types).
+  * Enforce **Idempotency** using an `Idempotency-Key` header or `(tenant_id, invoice_number)` uniqueness check to prevent duplicate LHDN submissions on network retries.
+  * Immediately persist records with `einvoice_status = 'PENDING'` and enqueue a background job. Return HTTP `202 Accepted` synchronously.
+
+### Component 3: Batch CSV/Excel Importer & Consolidation Engine (`batch_engine`)
+* **Responsibilities:**
+  * Parse uploaded `.csv` / `.xlsx` templates into normalized invoice records.
+  * Validate row-level errors and generate a downloadable error report before queueing valid rows.
+  * **B2C Monthly Consolidation Scheduler:** Collect all unlinked retail/walk-in receipts (`is_b2c_walkin = true`, `einvoice_status = 'WAITING_CONSOLIDATION'`) and merge them into a single consolidated e-Invoice payload (General Public TIN: `EI00000000010`) on a configurable cron schedule (e.g., 1st–7th of the following month).
+
+### Component 4: Buyer Self-Service QR Portal (`buyer_portal`)
+* **Responsibilities:**
+  * Generate a unique, tamper-evident short link & QR code per receipt (`GET /r/{receipt_token}`).
+  * Serve a mobile-friendly web form where walk-in buyers enter their Name, TIN (or NRIC/BRN/Passport), Email, and Phone.
+  * Perform instant pre-validation against LHDN's **Validate Taxpayer's TIN** API.
+  * Upon submission, lock the receipt out of monthly consolidation and immediately queue it for individual e-Invoice submission.
+
+### Component 5: UBL 2.1 Transformer & Digital Signer (`ubl_signer`)
+* **Responsibilities:**
+  * Maintain bundled LHDN code tables (MSIC, Classification codes, Tax types, Currency codes, State codes, Unit codes).
+  * Map the simplified internal invoice model into strict **OASIS UBL 2.1 JSON** (or XML).
+  * Support document types: `01` (Invoice), `02` (Credit Note), `03` (Debit Note), `04` (Refund Note), and self-billed variants (`11`-`14`).
+  * Compute SHA-256 document digest, sign with the tenant's X.509 certificate, and attach the `Signature` block per LHDN v1.1 requirements (with toggle for v1.0 unsigned mode in sandbox testing).
+
+### Component 6: LHDN MyInvois HTTP Client (`myinvois_client`)
+* **Responsibilities:**
+  * **OAuth 2.0 Token Cache:** Call `/connect/token` (`Login as Taxpayer` or `Login as Intermediary`). Cache token in memory/DB and proactively refresh 5 minutes before the 60-minute expiry.
+  * **Rate-Limit Handler:** Intercept HTTP `429 Too Many Requests`, parse `Retry-After` header, and apply exponential backoff with jitter.
+  * **API Wrappers:**
+    * `validateTin(tin, idType, idValue)`
+    * `submitDocuments(signedDocs[])`
+    * `getSubmission(submissionUid)`
+    * `getDocumentDetails(uuid)`
+    * `cancelDocument(uuid, reason)` (for 72-hour window)
+    * `rejectDocument(uuid, reason)`
+
+### Component 7: Internal Durable Worker & Poller (`job_worker`)
+* **Responsibilities:**
+  * Poll the internal `job_queue` table using transactional row locking (`SELECT ... FOR UPDATE SKIP LOCKED` on PG, atomic status update on SQLite).
+  * Execute jobs by type: `VALIDATE_TIN`, `SUBMIT_DOCUMENT`, `POLL_SUBMISSION`, `CONSOLIDATE_B2C`, `SEND_WEBHOOK`, `SEND_EMAIL_PDF`.
+  * Track dead-letter jobs after max retries (e.g., 5 attempts) and surface them clearly in the Web UI for manual retry.
+
+### Component 8: Notification, PDF & Webhook Dispatcher (`notifier`)
+* **Responsibilities:**
+  * Generate a compliant PDF invoice displaying the **LHDN UUID**, **Validation Date/Time**, and embedded **QR Code** (`{baseUrl}/{uuid}/share/{longId}`).
+  * Send outbound HTTP webhooks (`invoice.validated`, `invoice.invalid`, `invoice.cancelled`) signed with HMAC-SHA256.
+  * Optional SMTP integration to email validated PDFs directly to buyers.
+
+---
+
+## 5. Core Database Schema (Minimum Viable Entities)
+
+```sql
+-- 1. Tenant / SME Configuration (Supports 1 default SME or multiple)
+CREATE TABLE tenant_config (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  tin TEXT NOT NULL,
+  brn_or_id TEXT NOT NULL,
+  id_type TEXT NOT NULL,               -- BRN | NRIC | PASSPORT | ARMY
+  sst_number TEXT,
+  msic_code TEXT NOT NULL,
+  environment TEXT NOT NULL,           -- 'sandbox' | 'production'
+  encrypted_client_id TEXT NOT NULL,
+  encrypted_client_secret TEXT NOT NULL,
+  encrypted_cert_pfx BLOB,
+  encrypted_cert_pass TEXT,
+  webhook_url TEXT,
+  webhook_secret TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Invoices & Lifecycle Tracking
+CREATE TABLE invoices (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  invoice_number TEXT NOT NULL,
+  idempotency_key TEXT UNIQUE,
+  doc_type TEXT NOT NULL DEFAULT '01', -- 01 Invoice, 02 CN, 03 DN, 04 RN
+  status TEXT NOT NULL,                -- PENDING | WAITING_CONSOLIDATION | SUBMITTED | VALID | INVALID | CANCELLED
+  is_b2c_walkin BOOLEAN DEFAULT 0,
+  receipt_token TEXT UNIQUE,           -- For Buyer Self-Service QR link
+  buyer_json TEXT,                     -- Buyer TIN/Name/Address JSON
+  payload_json TEXT NOT NULL,          -- Simplified invoice payload
+  signed_ubl_json TEXT,                -- Exact payload sent to LHDN
+  submission_uid TEXT,                 -- From POST /documentsubmissions
+  lhdn_uuid TEXT,                      -- Validated UUID
+  lhdn_long_id TEXT,                   -- For QR share URL
+  validation_errors_json TEXT,
+  validated_at DATETIME,
+  cancellable_until DATETIME,          -- validated_at + 72 hours
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Internal Durable Job Queue (No Redis/RabbitMQ needed)
+CREATE TABLE job_queue (
+  id TEXT PRIMARY KEY,
+  job_type TEXT NOT NULL,              -- SUBMIT_DOCUMENT | POLL_SUBMISSION | SEND_WEBHOOK | SEND_EMAIL
+  reference_id TEXT NOT NULL,          -- invoice.id or submission_uid
+  status TEXT NOT NULL DEFAULT 'QUEUED', -- QUEUED | PROCESSING | COMPLETED | FAILED
+  attempts INTEGER DEFAULT 0,
+  max_attempts INTEGER DEFAULT 5,
+  run_after DATETIME DEFAULT CURRENT_TIMESTAMP,
+  last_error TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+---
+
+## 6. Simplified Upstream REST API Contract
+
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/invoices` | Submit a single simplified JSON invoice (returns `202 Accepted` + `id` + `receipt_token`). |
+| `GET` | `/api/v1/invoices/:id` | Retrieve status, `lhdn_uuid`, QR share URL, and validation errors. |
+| `POST` | `/api/v1/invoices/:id/cancel` | Cancel a validated invoice (enforces 72-hour window check). |
+| `POST` | `/api/v1/invoices/batch-upload` | Upload CSV/XLSX batch file for validation and queueing. |
+| `POST` | `/api/v1/tin/validate` | Proxy helper to validate a buyer's TIN via LHDN. |
+| `GET` | `/r/:receipt_token` | Public Buyer Self-Service QR web page for walk-in customers. |
+| `POST` | `/r/:receipt_token` | Buyer submits TIN details; triggers individual e-Invoice submission. |
+| `GET` | `/health` | Container healthcheck endpoint. |
+
+---
+
+## 7. End-to-End Workflows
+
+### Workflow A: Standard B2B / Individual API Submission
+1. SME POS/ERP calls `POST /api/v1/invoices` with simplified JSON + `Idempotency-Key`.
+2. Gateway validates schema, saves row (`status = 'PENDING'`), enqueues `SUBMIT_DOCUMENT`, returns `202 Accepted`.
+3. `job_worker` picks up job:
+   * Maps simplified JSON → **UBL 2.1 JSON**.
+   * Signs payload with tenant's X.509 certificate.
+   * Calls LHDN `POST /documentsubmissions`.
+   * Updates `status = 'SUBMITTED'`, saves `submission_uid`, enqueues `POLL_SUBMISSION` (`run_after = +10s`).
+4. `job_worker` polls `GET /documentsubmissions/{submission_uid}`:
+   * If `InProgress`, reschedule `POLL_SUBMISSION` with backoff (`+15s`, `+30s`, `+60s`).
+   * If `Valid`, save `lhdn_uuid`, `lhdn_long_id`, `validated_at`, `cancellable_until (+72h)`, set `status = 'VALID'`, enqueue `SEND_WEBHOOK` & `SEND_EMAIL_PDF`.
+   * If `Invalid`, save `validation_errors_json`, set `status = 'INVALID'`, enqueue `SEND_WEBHOOK`.
+
+### Workflow B: Walk-In B2C (QR Self-Service + Monthly Consolidation)
+1. Retail POS sends receipt with `is_b2c_walkin: true`.
+2. Gateway saves `status = 'WAITING_CONSOLIDATION'`, generates `receipt_token`, returns QR URL (`https://{host}/r/{receipt_token}`).
+3. **Path 1 (Buyer Requests e-Invoice):** Buyer scans QR, submits TIN/BRN/NRIC. Gateway validates TIN, updates `buyer_json`, switches `status = 'PENDING'`, and runs **Workflow A**.
+4. **Path 2 (Buyer Does Not Request):** At month-end, the **Consolidation Cron** groups all remaining `WAITING_CONSOLIDATION` receipts into one consolidated UBL 2.1 payload (using General Public TIN `EI00000000010`) and runs **Workflow A**.
+
+---
+
+## 8. Phased Implementation Roadmap (For AI Execution)
+
+1. **Phase 1 — Foundation:** Project scaffold, Docker setup, SQLite/PG schema & migrations, `config_vault` encryption helper, and `/health` endpoint.
+2. **Phase 2 — MyInvois Core:** `myinvois_client` (OAuth token caching + 429 retry), `ubl_signer` (Invoice `01` UBL 2.1 JSON mapper + X.509 signing), and bundled LHDN code tables.
+3. **Phase 3 — Async Pipeline:** `ingestion_api`, `job_queue` durable worker, `SUBMIT_DOCUMENT` + `POLL_SUBMISSION` loop, and 72-hour cancellation endpoint.
+4. **Phase 4 — SME & Public Features:** Buyer Self-Service QR portal (`/r/:token`), CSV/XLSX batch importer, B2C consolidation scheduler, and webhook/PDF email notifier.
+5. **Phase 5 — Admin Web UI & Docs:** Clean web dashboard (settings, certificate upload, invoice status table, manual retry, error inspector), OpenAPI/Swagger spec, and `README.md` with Docker quickstart.
