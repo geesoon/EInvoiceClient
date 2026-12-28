@@ -40,7 +40,7 @@ test("health is public and admin routes require a valid API key", async () => {
   }
 });
 
-test("tenant configuration can be created and secret fields are redacted", async () => {
+test("tenant configuration can be created and secret fields are redacted", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
   const database = openDatabase(join(directory, "gateway.sqlite"));
   const config = loadConfig({
@@ -67,7 +67,7 @@ test("tenant configuration can be created and secret fields are redacted", async
       }
     });
 
-    test("invoice ingestion is idempotent and enqueues submission", async () => {
+    await t.test("invoice ingestion is idempotent and enqueues submission", async () => {
       const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
       const database = openDatabase(join(directory, "gateway.sqlite"));
       const config = loadConfig({
@@ -134,7 +134,7 @@ test("tenant configuration can be created and secret fields are redacted", async
       }
     });
 
-    test("B2C receipt link can be claimed once", async () => {
+    await t.test("B2C receipt link can be claimed once", async (t) => {
       const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
       const database = openDatabase(join(directory, "gateway.sqlite"));
       const config = loadConfig({
@@ -200,7 +200,7 @@ test("tenant configuration can be created and secret fields are redacted", async
           }
         });
 
-        test("monthly consolidation is reentrant", async () => {
+        await t.test("monthly consolidation is reentrant", async () => {
           const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
           const database = openDatabase(join(directory, "gateway.sqlite"));
           const config = loadConfig({
