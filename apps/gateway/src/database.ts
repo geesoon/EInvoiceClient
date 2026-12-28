@@ -148,6 +148,35 @@ const migrations: Array<{ name: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS idx_notification_invoice
       ON notification_deliveries(invoice_id);
     `
+  },
+  {
+    name: "006_stage10_pipeline_hardening",
+    sql: `
+      CREATE TABLE IF NOT EXISTS audit_events (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL DEFAULT 'default',
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        details_json TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_audit_entity
+      ON audit_events(entity_type, entity_id);
+
+      CREATE TABLE IF NOT EXISTS pipeline_audit (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL DEFAULT 'default',
+        event_type TEXT NOT NULL,
+        reference_id TEXT NOT NULL,
+        details_json TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_job_queue_status
+      ON job_queue(status, run_after);
+    `
   }
 ];
 

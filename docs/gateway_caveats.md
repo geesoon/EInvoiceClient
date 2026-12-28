@@ -8,6 +8,12 @@
 - Validate PFX/P12 handling and the official certificate chain/signature format against sandbox.
 - Confirm document types 01–04 and 11–14, and mapping completeness.
 - Review tax, currency, address, party, and LHDN code-table requirements against official fixtures.
+- Official public Invoice 1.1 JSON/XML fixtures are now stored for development, but the template mapper is not production-complete.
+- The template mapper currently patches selected core fields and leaves many official sample-specific values/sections that require tenant-specific mapping and validation.
+- Official sample payloads should be treated as structural fixtures, not as credentials or proof of sandbox acceptance.
+- JSON signing/canonicalization has not been certified against a real sandbox PFX or accepted submission.
+- Deferred live certification sequence recorded: OAuth login → TIN validation → signed Invoice JSON submission → submission polling → cancellation.
+- Live sequence should run only after local sandbox credentials and PFX/P12 are configured; secrets must not be committed or pasted into chat.
 
 ## Stage 4
 
@@ -16,6 +22,7 @@
 - Add tests for submission worker crash/recovery and polling rescheduling.
 - Review SQLite claim behavior and add PostgreSQL `SKIP LOCKED` support if PostgreSQL mode is implemented.
 - Define terminal versus retryable LHDN errors more completely.
+- Stage 10 stale processing lease recovery and manual retry routes are implemented for SQLite; PostgreSQL SKIP LOCKED and operational recovery limits remain.
 
 ## Stage 5
 
