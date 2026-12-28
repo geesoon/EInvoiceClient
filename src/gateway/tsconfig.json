@@ -4,11 +4,12 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "outDir": "dist",
-    "rootDir": "../../src/gateway",
+    "rootDir": ".",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["../../src/gateway/**/*.ts"]
+  "include": ["**/*.ts"],
+  "exclude": ["dist/**", "node_modules/**"]
 }

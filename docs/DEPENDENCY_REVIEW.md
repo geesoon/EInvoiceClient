@@ -6,7 +6,7 @@ This is a local inventory of the committed npm lockfile and installed package me
 
 ## License inventory
 
-The lockfile contains 969 versioned package entries across the root project and workspaces. Installed package manifests declare licenses for 822 entries; lockfile metadata supplies the declaration for another 145. The two entries without a package-level license declaration are the private `apps/admin` and `apps/gateway` workspaces; the repository root declares `GPL-3.0-only`.
+The lockfile contains 969 versioned package entries across the root project and workspaces. Installed package manifests declare licenses for 822 entries; lockfile metadata supplies the declaration for another 145. The two entries without a package-level license declaration are the private `src/admin` and `src/gateway` workspaces; the repository root declares `GPL-3.0-only`.
 
 The declared dependency licenses are predominantly MIT (814 entries), ISC (63), BSD-3-Clause (26), Apache-2.0 (23), and BSD-2-Clause (11). Other declared identifiers include MPL-2.0, BlueOak-1.0.0, CC-BY-4.0, 0BSD, MIT-0, and multi-license expressions. These counts include development and transitive dependencies.
 

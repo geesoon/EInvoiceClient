@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["vitest/globals"]
   },
-  "include": ["../../src/admin/**/*.spec.ts"]
+  "include": ["**/*.spec.ts"]
 }

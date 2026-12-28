@@ -14,8 +14,7 @@ import { generateInvoicePdf } from "./pdfInvoice.js";
 import fastifyStatic from "@fastify/static";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 
 export function apiKeyHash(key: string): string {
   return createHash("sha256").update(key).digest("hex");
@@ -103,9 +102,8 @@ export async function buildApp(config: GatewayConfig, database: DatabaseSync): P
     }
   });
   await app.register(swaggerUi, { routePrefix: "/docs", uiConfig: { docExpansion: "list" } });
-  const sourceDir = dirname(fileURLToPath(import.meta.url));
   app.register(fastifyStatic, {
-    root: resolve(sourceDir, "../../apps/admin/dist/admin/browser"),
+    root: resolve(process.cwd(), "../admin/dist/admin/browser"),
     prefix: "/admin/",
     wildcard: false
   });
