@@ -34,11 +34,11 @@
 
 ## Stage 6
 
-- Multipart upload needs an HTTP integration test.
+- Multipart upload has an API-level integration test for CSV ingestion and error-report download; XLSX still has parser-level coverage but no HTTP-level fixture.
 - Consolidation payload tax and UBL structure requires official validation.
 - Consolidation source-period attribution is not based on receipt issue dates; period handling needs explicit policy.
 - Scheduled consolidation should be covered by integration tests and timezone/launch-window tests.
-- ExcelJS dependency tree reports npm audit findings.
+- ExcelJS transitive dependency overrides pass a live npm audit; retain the compatibility test and re-run audits before release.
 - Batch duplicate handling updates error reporting in a potentially non-transactional/unverified way and needs review.
 
 ## Stage 7
@@ -57,19 +57,22 @@
 
 ## Cross-stage
 
-- Docker daemon was unavailable for image verification.
-- npm audit reports 5 dependency findings; investigate and remediate before release.
-- Current npm audit count may change after workspace dependency updates; do not publish from a stale audit result.
+- Docker daemon was unavailable for local image verification. CI builds the image and checks `/health` in a running container.
+- The lockfile had production and development advisories. Compatible npm updates, ExcelJS transitive overrides (`unzipper` 0.12.5 and `uuid` 11.1.1), and removal of the vulnerable Faker test dependency resolved them; the last successful online audit reported zero findings.
+- A new audit attempt on 2026-12-28 could not reach `registry.npmjs.org`; refresh advisory status in connected CI before release. The local dependency/license inventory is in [DEPENDENCY_REVIEW.md](DEPENDENCY_REVIEW.md).
 - PostgreSQL support is not implemented.
-- Angular UI, OpenAPI/Swagger, and production authentication hardening remain later work.
-- Stage 8 and release docs should include secret rotation and backup/restore procedures.
+- Angular dashboard, tenant overview, invoice/error inspector, multipart batch upload, and job retry UI now call gateway APIs. Tenant settings remain read-only; Angular E2E/accessibility checks and HTTP-level XLSX upload coverage remain.
+- Browser administration now exchanges an active API key for an eight-hour HttpOnly/SameSite session and enforces a CSRF header on writes. Sessions are process-local; use a single process or sticky routing. Set `ADMIN_COOKIE_SECURE=true` when serving over HTTPS. Bootstrap/API-key provisioning and broader production identity management remain.
+- OpenAPI now has operation documentation for all gateway API routes and `/health`. Gateway API tests cover invoice ingest/detail, batch multipart/error download, retry, authentication, and audit creation; more negative-path and reverse-proxy cases remain.
+- CI uses Node 22, `npm ci`, SDK/gateway tests, Angular build/unit tests, `npm audit`, and Docker build plus health smoke test.
+- [OPERATIONS.md](OPERATIONS.md) documents stopped-service SQLite backup/restore, API-key rotation, alert targets, and a tested offline vault-key rotation command. [SECURITY_REVIEW.md](SECURITY_REVIEW.md) records controls and remaining release gates. [DEPENDENCY_REVIEW.md](DEPENDENCY_REVIEW.md) records the local license inventory. Automated backups, restore automation, monitoring integration, external security assessment, and maintainer/legal license review remain.
 
 ## Stage 8
 
-- Angular admin is a routed foundation; tenant, invoice, batch, retry, and error-inspector screens need API integration.
-- Admin API authentication currently uses API keys; production browser session/CSRF/authentication needs design.
-- OpenAPI currently documents gateway metadata but route schemas/descriptions are incomplete.
-- Static Angular serving and Swagger routes need reverse-proxy/base-path integration tests.
-- Angular output and gateway Docker image copy/build paths need Docker daemon verification.
-- Add Angular unit/e2e tests and accessibility checks.
+- Angular admin has an API-backed dashboard, read-only tenant view, invoice/error inspector, batch upload, and job retry controls. Tenant editing remains API-only.
+- Browser admin uses an API-key exchange for an HttpOnly session and CSRF-protected writes; session state is process-local.
+- OpenAPI route schemas and summaries cover the current API surface; keep them synchronized as routes change and add more negative-path contract tests.
+- Static Angular serving and Swagger routes still need reverse-proxy/base-path integration tests.
+- The Dockerfile now builds and installs runtime workspace dependencies in separate stages; local daemon verification remains outstanding.
+- Angular API unit tests are enabled; browser E2E tests and accessibility checks remain.
 - Configure Angular production CSP-compatible assets and review CORS/proxy behavior.

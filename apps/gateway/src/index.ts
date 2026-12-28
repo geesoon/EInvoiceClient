@@ -12,7 +12,7 @@ try {
   const config = loadConfig();
   encodeEncryptionKey(config.encryptionKey);
   database = openDatabase(config.databaseUrl);
-  const app = buildApp(config, database);
+  const app = await buildApp(config, database);
   const worker = new DurableWorker(database, createSubmissionPipeline(config, database));
   worker.start();
   const consolidationTask = cron.schedule(config.consolidationCron, () => {

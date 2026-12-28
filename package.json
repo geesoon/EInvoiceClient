@@ -6,6 +6,10 @@
     "apps/*",
     "packages/*"
   ],
+  "overrides": {
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1"
+  },
   "main": "dist/core/eInvoiceClient.js",
   "types": "dist/types/core/index.d.ts",
   "files": [
@@ -22,7 +26,8 @@
   ],
   "scripts": {
     "start:dev": "nodemon",
-    "test": "jest"
+    "test": "jest",
+    "review:licenses": "node scripts/review-dependency-licenses.mjs"
   },
   "repository": {
     "type": "git",
@@ -31,17 +36,16 @@
   "author": "geesoon <hiewgs@gmail.com>",
   "license": "GPL-3.0-only",
   "devDependencies": {
-    "@faker-js/faker": "^9.0.3",
+    "@jackfranklin/test-data-bot": "^2.1.0",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.7.4",
     "@types/qs": "^6.9.16",
+    "dotenv": "^16.4.5",
     "jest": "^29.7.0",
     "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.6.3",
-    "@jackfranklin/test-data-bot": "^2.1.0",
-    "dotenv": "^16.4.5"
+    "typescript": "^5.6.3"
   },
   "dependencies": {
     "axios": "^1.7.7",

@@ -15,7 +15,7 @@ test("health is public and admin routes require a valid API key", async () => {
     ENCRYPTION_KEY: "11".repeat(32),
     BOOTSTRAP_API_KEY: "stage1-bootstrap-key"
   });
-  const app = buildApp(config, database);
+  const app = await buildApp(config, database);
 
   try {
     const health = await app.inject({ method: "GET", url: "/health" });
@@ -40,7 +40,7 @@ test("health is public and admin routes require a valid API key", async () => {
   }
 });
 
-test("tenant configuration can be created and secret fields are redacted", async () => {
+test("tenant configuration can be created and secret fields are redacted", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
   const database = openDatabase(join(directory, "gateway.sqlite"));
   const config = loadConfig({
@@ -48,7 +48,7 @@ test("tenant configuration can be created and secret fields are redacted", async
     ENCRYPTION_KEY: "22".repeat(32),
     BOOTSTRAP_API_KEY: "stage1-bootstrap-key"
   });
-  const app = buildApp(config, database);
+  const app = await buildApp(config, database);
 
   try {
     const create = await app.inject({
@@ -67,7 +67,7 @@ test("tenant configuration can be created and secret fields are redacted", async
       }
     });
 
-    test("invoice ingestion is idempotent and enqueues submission", async () => {
+    await t.test("invoice ingestion is idempotent and enqueues submission", async () => {
       const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
       const database = openDatabase(join(directory, "gateway.sqlite"));
       const config = loadConfig({
@@ -75,7 +75,7 @@ test("tenant configuration can be created and secret fields are redacted", async
         ENCRYPTION_KEY: "33".repeat(32),
         BOOTSTRAP_API_KEY: "stage1-bootstrap-key"
       });
-      const app = buildApp(config, database);
+      const app = await buildApp(config, database);
       const invoice = {
         documentType: "01",
         invoiceNumber: "INV-STAGE4",
@@ -134,7 +134,7 @@ test("tenant configuration can be created and secret fields are redacted", async
       }
     });
 
-    test("B2C receipt link can be claimed once", async () => {
+    await t.test("B2C receipt link can be claimed once", async (t) => {
       const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
       const database = openDatabase(join(directory, "gateway.sqlite"));
       const config = loadConfig({
@@ -142,7 +142,7 @@ test("tenant configuration can be created and secret fields are redacted", async
         ENCRYPTION_KEY: "44".repeat(32),
         BOOTSTRAP_API_KEY: "stage1-bootstrap-key"
       });
-      const app = buildApp(config, database);
+      const app = await buildApp(config, database);
       const receipt = {
         documentType: "01",
         invoiceNumber: "RCPT-STAGE5",
@@ -200,7 +200,7 @@ test("tenant configuration can be created and secret fields are redacted", async
           }
         });
 
-        test("monthly consolidation is reentrant", async () => {
+        await t.test("monthly consolidation is reentrant", async () => {
           const directory = mkdtempSync(join(tmpdir(), "einvoice-gateway-"));
           const database = openDatabase(join(directory, "gateway.sqlite"));
           const config = loadConfig({
@@ -208,7 +208,7 @@ test("tenant configuration can be created and secret fields are redacted", async
             ENCRYPTION_KEY: "55".repeat(32),
             BOOTSTRAP_API_KEY: "stage1-bootstrap-key"
           });
-          const app = buildApp(config, database);
+          const app = await buildApp(config, database);
           const receipt = {
             documentType: "01",
             invoiceNumber: "RCPT-CONSOL",

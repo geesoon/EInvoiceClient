@@ -1,4 +1,4 @@
-import { faker } from "@faker-js/faker/.";
+import { faker } from "./testFaker";
 import { EInvoiceClientTestStep } from "./EInvoiceClient.test.step";
 import { loginRequestBuilder, loginResponseBuilder, documentTypeResponseBuilder, documentTypeBuilder, getNotificationRequestBuilder, getNotificationResponseBuilder, validateTaxPayerTinRequestBuilder, searchTaxPayerTinRequestBuilder, searchTaxPayerTinResponseBuilder, searchTaxPayerQRCodeInfoRequestBuilder, searchTaxPayerQRCodeInfoResponseBuilder, submitDocumentRequestBuilder, submissionResponseBuilder, getSubmissionRequestBuilder, getSubmissionResponseBuilder, cancelDocumentRequestBuilder, cancelDocumentResponseBuilder, getRecentDocumentRequest, getRecentDocumentResponse, searchDocumentRequestBuilder, searchDocumentResponseBuilder, getDocumentRequestBuilder, documentExtendedBuilder, getDocumentDetailRequestBuilder, documentDetailsBuilder } from "./builders/testDataBuilder";
 

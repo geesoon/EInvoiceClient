@@ -32,6 +32,8 @@ BOOTSTRAP_API_KEY=<at least 16 characters> \
 docker compose up --build
 ```
 
+For an HTTPS reverse proxy, set `ADMIN_COOKIE_SECURE=true` so browser sessions use Secure cookies. The Compose quickstart defaults this to `false` for local HTTP development. Admin sessions are stored in process memory; use one gateway process or sticky sessions.
+
 Routes:
 
 - `/health`
@@ -48,9 +50,14 @@ Use the existing SDK package exports as documented in prior SDK examples.
 
 ```bash
 npm test
+npm run build --workspace=admin
+npm test --workspace=admin
 npm run build --workspace=@geesoon/einvoice-gateway
 npm test --workspace=@geesoon/einvoice-gateway
+npm audit --audit-level=low
 ```
+
+GitHub Actions runs these checks and builds and smoke tests the container. The local container image build still requires a running Docker daemon.
 
 ## Angular admin
 
@@ -63,4 +70,4 @@ The gateway serves built Angular assets from `/admin/`.
 
 ## Stage caveats
 
-Implementation caveats are tracked in [gateway_caveats.md](docs/gateway_caveats.md). Stage 3 is draft-only and must not be used for live submission until official LHDN UBL/signing documentation and sandbox fixtures are supplied and validated.
+Operations procedures, backup/restore, and key rotation are in [OPERATIONS.md](docs/OPERATIONS.md). The dependency/license inventory is in [DEPENDENCY_REVIEW.md](docs/DEPENDENCY_REVIEW.md), and implementation caveats are tracked in [gateway_caveats.md](docs/gateway_caveats.md). Stage 3 is draft-only and must not be used for live submission until official LHDN UBL/signing documentation and sandbox fixtures are supplied and validated.
