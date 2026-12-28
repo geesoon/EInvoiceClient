@@ -8,8 +8,8 @@ Continue the implementation of the open-source LHDN MyInvois gateway. Stop at th
 
 - Repository root: `/Users/geesoon/projects/EInvoiceClient`
 - Existing SDK package remains at repository root.
-- Gateway workspace: `apps/gateway`
-- Angular workspace: `apps/admin`
+- Gateway workspace: `src/gateway`
+- Angular workspace: `src/admin`
 - Backend: Fastify, TypeScript, SQLite WAL, npm workspaces.
 - Gateway entry: `src/gateway/index.ts`
 - Gateway routes/application: `src/gateway/app.ts`

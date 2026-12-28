@@ -35,14 +35,14 @@
         }
       },
       "root": "",
-      "sourceRoot": "../../src/admin",
+      "sourceRoot": ".",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "../../src/admin/main.ts",
-            "index": "../../src/admin/index.html",
+            "browser": "main.ts",
+            "index": "index.html",
             "baseHref": "/admin/",
             "tsConfig": "tsconfig.app.json",
             "assets": [
@@ -51,7 +51,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["../../src/admin/styles.css"]
+            "styles": ["styles.css"]
           },
           "configurations": {
             "production": {

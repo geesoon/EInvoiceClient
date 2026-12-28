@@ -3,7 +3,8 @@
   "version": "0.0.7",
   "description": "A Node.js library for interacting with the e-Hasil invoicing API.",
   "workspaces": [
-    "apps/*",
+    "src/admin",
+    "src/gateway",
     "packages/*"
   ],
   "overrides": {
