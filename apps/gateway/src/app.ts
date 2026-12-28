@@ -299,6 +299,36 @@ export function buildApp(config: GatewayConfig, database: DatabaseSync): Fastify
     return pdf;
   });
 
+  app.get("/api/v1/admin/jobs", async (_request, reply) => {
+    return {
+      jobs: database.prepare(`
+        SELECT id, job_type, reference_id, status, attempts, max_attempts,
+               run_after, locked_at, last_error, created_at, updated_at
+        FROM job_queue
+        ORDER BY created_at DESC
+        LIMIT 200
+      `).all()
+    };
+  });
+
+  app.post<{ Params: { id: string } }>("/api/v1/admin/jobs/:id/retry", async (request, reply) => {
+    const result = database.prepare(`
+      UPDATE job_queue
+      SET status = 'QUEUED', attempts = 0, run_after = datetime('now'),
+          locked_at = NULL, locked_by = NULL, last_error = NULL,
+          updated_at = datetime('now')
+      WHERE id = ? AND status IN ('FAILED', 'QUEUED')
+    `).run(request.params.id) as unknown as { changes: number };
+    if (result.changes !== 1) {
+      return reply.code(404).send({ error: "Failed or queued job not found" });
+    }
+    database.prepare(`
+      INSERT INTO audit_events (id, entity_type, entity_id, event_type, details_json)
+      VALUES (?, 'job', ?, 'MANUAL_RETRY', '{}')
+    `).run(randomUUID(), request.params.id);
+    return reply.code(202).send({ id: request.params.id, status: "QUEUED" });
+  });
+
   app.post<{ Params: { id: string }; Body: { reason?: string } }>("/api/v1/invoices/:id/cancel", async (request, reply) => {
     const invoice = database.prepare(`
       SELECT id, status, validated_at, cancellable_until

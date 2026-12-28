@@ -27,10 +27,23 @@ export class DurableWorker {
     this.timer = undefined;
   }
 
+  recoverStaleJobs(): void {
+    this.database.prepare(`
+      UPDATE job_queue
+      SET status = 'QUEUED', locked_at = NULL, locked_by = NULL,
+          run_after = datetime('now'), updated_at = datetime('now'),
+          last_error = COALESCE(last_error, 'Processing lease expired')
+      WHERE status = 'PROCESSING'
+        AND datetime(locked_at) <= datetime('now', '-5 minutes')
+    `).run();
+  }
+
   async pollOnce(): Promise<void> {
     if (this.running) return;
     this.running = true;
     try {
+      this.recoverStaleJobs();
+
       const row = this.database.prepare(`
         SELECT id, job_type, reference_id, attempts, max_attempts
         FROM job_queue

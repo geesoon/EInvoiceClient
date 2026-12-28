@@ -19,7 +19,8 @@
 
 * **Backend Runtime:** Node.js (TypeScript) with Fastify/Hono **OR** Python (FastAPI) **OR** Go (single binary). *(Recommended: **TypeScript / Node.js 22** or **Python 3.12 + FastAPI** for easy XML/JSON crypto & UBL 2.1 library support).*
 * **Database / ORM:** SQLite (default, WAL mode enabled) with optional PostgreSQL via Drizzle ORM / Prisma (TS) or SQLAlchemy/SQLModel (Python).
-* **Frontend Dashboard & Buyer Portal:** Embedded SPA (React + Vite + Tailwind CSS) compiled to static assets and served directly by the backend container.
+* **Frontend Dashboard:** Angular SPA compiled to static assets and served directly by the Fastify backend container.
+* **Buyer Portal:** The initial implementation is Fastify-served HTML; it may migrate to Angular or remain a lightweight separate route depending on deployment and UX requirements.
 * **PDF Generation:** Lightweight HTML-to-PDF renderer or native PDF library with embedded QR code generation (encoding LHDN's validation URL).
 * **Containerization:** Single multi-stage `Dockerfile` + `docker-compose.yml`.
 
@@ -237,3 +238,70 @@ CREATE TABLE job_queue (
 3. **Phase 3 — Async Pipeline:** `ingestion_api`, `job_queue` durable worker, `SUBMIT_DOCUMENT` + `POLL_SUBMISSION` loop, and 72-hour cancellation endpoint.
 4. **Phase 4 — SME & Public Features:** Buyer Self-Service QR portal (`/r/:token`), CSV/XLSX batch importer, B2C consolidation scheduler, and webhook/PDF email notifier.
 5. **Phase 5 — Admin Web UI & Docs:** Clean web dashboard (settings, certificate upload, invoice status table, manual retry, error inspector), OpenAPI/Swagger spec, and `README.md` with Docker quickstart.
+
+### 8.1 Implementation Progress (Repository Snapshot)
+
+The repository is an evolving implementation rather than a completed gateway. The status below describes code in this workspace and is intentionally stricter than “phase complete”:
+
+| Stage | Status | Implemented | Remaining / revisit |
+|---|---|---|---|
+| 0 — Baseline | Foundation present | npm workspaces, gateway package, SDK retained at root, Docker/Compose skeleton | Monorepo conventions and CI need hardening |
+| 1 — Foundation | Implemented foundation | Fastify, SQLite WAL, migrations, `/health`, AES-256-GCM vault, tenant/API-key routes | PostgreSQL, full vault lifecycle, production auth hardening |
+| 2 — MyInvois Core client | Implemented foundation | OAuth cache, refresh margin, timeout/cancellation, 429/backoff/retry and API wrapper methods | Tenant credential wiring, official contract/response fixtures, token multi-process behavior |
+| 3 — UBL/signing | **Draft / blocked** | Basic simplified-invoice schema, Invoice `01`-shaped JSON mapper, PFX extraction, draft RSA signing | Official LHDN UBL 2.1/XAdES/JSON/XML requirements, sandbox fixtures, code tables and full document types |
+| 4 — Async ingestion/pipeline | Partial | Invoice ingest, idempotency, SQLite queue, worker, polling and cancellation-window scaffolding | Live submission blocked; cancellation OAuth, crash recovery, dead-letter UI/API and stronger status/error handling |
+| 5 — QR buyer portal | Partial | Receipt creation, hashed receipt tokens, QR data URL, HTML receipt form, claim lock and queueing | Angular buyer UI, external base URL/trusted proxy, LHDN TIN pre-validation, expiry/revoke |
+| 6 — Batch/consolidation | Partial | CSV/XLSX parsing, row validation, error report, batch import records, reentrant consolidation and cron | Multipart HTTP integration test, period policy, official consolidated UBL/tax validation, npm audit review |
+| 7 — Notification/PDF | Partial | PDF generation, PDF endpoint, QR embedding, HMAC-SHA256 webhook signing, SMTP/PDF email and notification records | Notification delivery lifecycle/retries, replay protection, official share URL, PDF compliance, authorization |
+| 8 — Angular UI/docs | Foundation | Angular routed shell, `/admin/`, `/docs` Swagger UI, README/Docker quickstart | Admin API integration, real authentication/CSRF, complete route schemas, Docker verification, UI tests |
+| 9 — Live certification | **Sequenced / blocked** | Mocked OAuth/TIN/submit/poll/cancel orchestration and official public fixtures | Real sandbox credentials/PFX and accepted live signing/submission evidence |
+| 10 — Pipeline hardening | Partial | Stale SQLite processing lease recovery, admin job listing/manual retry and audit migration | PostgreSQL/`SKIP LOCKED`, broader retry/dead-letter operations and operational tests |
+
+### 8.2 Remaining work beyond the original 5 phases
+
+The original roadmap is exhausted, but the implementation is not release-ready. The next work should be organised as revisit/release stages rather than additional feature labels:
+
+#### Stage 9 — Stage 3 certification and live E-Invoice enablement
+
+1. Provide official LHDN UBL 2.1, signing, and representative sandbox payload documentation.
+2. Replace or isolate the draft mapper/signing implementation.
+3. Validate PFX/P12, certificate chain, canonicalization, signature block and submission envelope in sandbox.
+4. Enable live Stage 4 submission only after official fixtures pass.
+5. Add invoice `02`–`04` and self-billed variants only after document `01` is certified.
+
+Deferred live certification sequence:
+
+1. Acquire OAuth access token.
+2. Validate a buyer/sandbox TIN.
+3. Submit a signed Invoice JSON document.
+4. Poll the submission until terminal or maximum retry.
+5. Cancel the valid sandbox document within the permitted window.
+
+This sequence is not complete until performed against sandbox credentials and a sandbox PFX/P12, and must remain disabled in normal gateway startup until Stage 3 certification passes.
+
+#### Stage 10 — Pipeline hardening
+
+1. Complete cancellation/rejection worker OAuth and official request envelopes.
+2. Add worker crash/recovery, duplicate-claim, retry/dead-letter and poll-reschedule tests.
+3. Define retryable versus terminal LHDN errors.
+4. Add PostgreSQL support and `SKIP LOCKED` if selected.
+5. Add audit events, backup/restore and operational runbooks.
+
+#### Stage 11 — User-facing completion
+
+1. Integrate Angular tenant, invoice, batch, retry and error-inspector screens.
+2. Replace API-key-only browser administration with a session/CSRF or equivalent production authentication design.
+3. Wire buyer TIN pre-validation and external base URL handling.
+4. Complete batch multipart integration and consolidation period policy.
+5. Complete PDF/webhook/SMTP retry and delivery lifecycle.
+
+#### Stage 12 — Production release and operations
+
+1. Complete Docker daemon/Compose validation and the single-container packaging path.
+2. Complete dependency audit remediation and supply-chain/license review.
+3. Add CI: SDK tests, gateway tests, Angular build/tests, migrations and container build.
+4. Add OpenAPI route schemas and end-to-end API tests.
+5. Complete security review, secret rotation, backup/restore, monitoring and accessibility.
+6. Perform sandbox/production launch validation only after Stage 9 certification.
+
+The detailed unresolved-item checklist is maintained in [gateway_caveats.md](gateway_caveats.md).

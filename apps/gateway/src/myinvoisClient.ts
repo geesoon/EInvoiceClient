@@ -108,7 +108,7 @@ export class MyInvoisClient {
   }
 
   async submitDocuments(documents: unknown[], signal?: AbortSignal): Promise<unknown> {
-    return this.requestJson("POST", "api/v1.0/documentsubmissions", documents, signal);
+    return this.requestJson("POST", "api/v1.0/documentsubmissions", { documents }, signal);
   }
 
   async getSubmission(submissionUid: string, pageNo = 1, pageSize = 100, signal?: AbortSignal): Promise<unknown> {
