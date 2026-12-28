@@ -11,11 +11,11 @@ Continue the implementation of the open-source LHDN MyInvois gateway. Stop at th
 - Gateway workspace: `apps/gateway`
 - Angular workspace: `apps/admin`
 - Backend: Fastify, TypeScript, SQLite WAL, npm workspaces.
-- Gateway entry: `apps/gateway/src/index.ts`
-- Gateway routes/application: `apps/gateway/src/app.ts`
-- Queue worker: `apps/gateway/src/jobWorker.ts`
-- Submission pipeline: `apps/gateway/src/submissionPipeline.ts`
-- Official fixture mapper: `apps/gateway/src/officialInvoiceMapper.ts`
+- Gateway entry: `src/gateway/index.ts`
+- Gateway routes/application: `src/gateway/app.ts`
+- Queue worker: `src/gateway/jobWorker.ts`
+- Submission pipeline: `src/gateway/submissionPipeline.ts`
+- Official fixture mapper: `src/gateway/officialInvoiceMapper.ts`
 
 Run:
 
@@ -138,10 +138,10 @@ Use these as current official source material:
 
 Local official fixtures:
 
-- `apps/gateway/test-fixtures/myinvois/invoice-1.1.json`
-- `apps/gateway/test-fixtures/myinvois/invoice-1.1-signed.json`
-- `apps/gateway/test-fixtures/myinvois/invoice-1.1.xml`
-- `apps/gateway/src/fixtures/invoice-1.1.json`
+- `src/gateway/test-fixtures/myinvois/invoice-1.1.json`
+- `src/gateway/test-fixtures/myinvois/invoice-1.1-signed.json`
+- `src/gateway/test-fixtures/myinvois/invoice-1.1.xml`
+- `src/gateway/fixtures/invoice-1.1.json`
 
 Public official links for the primary fixtures:
 

@@ -1,298 +1,258 @@
 import { faker } from "./testFaker";
-import { EInvoiceClientTestStep } from "./EInvoiceClient.test.step";
-import { loginRequestBuilder, loginResponseBuilder, documentTypeResponseBuilder, documentTypeBuilder, getNotificationRequestBuilder, getNotificationResponseBuilder, validateTaxPayerTinRequestBuilder, searchTaxPayerTinRequestBuilder, searchTaxPayerTinResponseBuilder, searchTaxPayerQRCodeInfoRequestBuilder, searchTaxPayerQRCodeInfoResponseBuilder, submitDocumentRequestBuilder, submissionResponseBuilder, getSubmissionRequestBuilder, getSubmissionResponseBuilder, cancelDocumentRequestBuilder, cancelDocumentResponseBuilder, getRecentDocumentRequest, getRecentDocumentResponse, searchDocumentRequestBuilder, searchDocumentResponseBuilder, getDocumentRequestBuilder, documentExtendedBuilder, getDocumentDetailRequestBuilder, documentDetailsBuilder } from "./builders/testDataBuilder";
+import { createEInvoiceClientFixture, createTokenStoreMock } from "./eInvoiceClientFixture";
+import {
+  cancelDocumentRequestBuilder,
+  cancelDocumentResponseBuilder,
+  documentDetailsBuilder,
+  documentExtendedBuilder,
+  documentTypeBuilder,
+  documentTypeResponseBuilder,
+  getDocumentDetailRequestBuilder,
+  getDocumentRequestBuilder,
+  getNotificationRequestBuilder,
+  getNotificationResponseBuilder,
+  getRecentDocumentRequestBuilder,
+  getRecentDocumentResponse,
+  getSubmissionRequestBuilder,
+  getSubmissionResponseBuilder,
+  loginRequestBuilder,
+  loginResponseBuilder,
+  searchDocumentRequestBuilder,
+  searchDocumentResponseBuilder,
+  searchTaxPayerQRCodeInfoRequestBuilder,
+  searchTaxPayerQRCodeInfoResponseBuilder,
+  searchTaxPayerTinRequestBuilder,
+  searchTaxPayerTinResponseBuilder,
+  submissionResponseBuilder,
+  submitDocumentRequestBuilder,
+  validateTaxPayerTinRequestBuilder,
+} from "./builders/testDataBuilder";
 
-describe('EInvoiceClient', () => {
-    let step: EInvoiceClientTestStep;
+describe("EInvoiceClient", () => {
+  describe("loginAsync", () => {
+    it("returns the login response and creates a token store for a taxpayer", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture(null);
+      const request = loginRequestBuilder().one();
+      const response = loginResponseBuilder.one();
+      endpoints.login.loginAsync.mockResolvedValue(response);
 
-    beforeEach(() => {
-        step = new EInvoiceClientTestStep();
-        jest.clearAllMocks();
+      const actual = await client.loginAsync(request);
+
+      expect(actual).toBe(response);
+      expect(endpoints.login.loginAsync).toHaveBeenCalledWith(request);
+      expect(client["tokenStore"]).not.toBeNull();
     });
 
-    describe('loginAsync as tax payer', () => {
-        it('should store token on successful login', async () => {
-            let request = loginRequestBuilder().one();
+    it("creates a token store for an intermediary login", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture(null);
+      const request = loginRequestBuilder().withOnBehalfOf();
+      const response = loginResponseBuilder.one();
+      endpoints.login.loginAsync.mockResolvedValue(response);
 
-            const expectedResponse = loginResponseBuilder.one();
-            await step
-                .GivenEndpointReturns(step.mockLoginEndpoint.loginAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.loginAsync.bind(step.client), request);
+      const actual = await client.loginAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockLoginEndpoint.loginAsync, request)
-                .ThenIExpectTokenStoreToNotBeNull();
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.login.loginAsync).toHaveBeenCalledWith(request);
+      expect(client["tokenStore"]).not.toBeNull();
     });
 
-    describe('loginAsync as intermediary system', () => {
-        it('should store token on successful login', async () => {
-            const request = loginRequestBuilder().withOnBehalfOf();
-            const expectedResponse = loginResponseBuilder.one();
+    it("preserves an existing token store", async () => {
+      const tokenStore = createTokenStoreMock();
+      const { client, endpoints } = createEInvoiceClientFixture(tokenStore);
+      const request = loginRequestBuilder().one();
+      endpoints.login.loginAsync.mockResolvedValue(loginResponseBuilder.one());
 
-            await step
-                .GivenEndpointReturns(step.mockLoginEndpoint.loginAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.loginAsync.bind(step.client), request);
+      await client.loginAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockLoginEndpoint.loginAsync, request)
-                .ThenIExpectTokenStoreToNotBeNull();
-        });
+      expect(endpoints.login.loginAsync).toHaveBeenCalledWith(request);
+      expect(client["tokenStore"]).toBe(tokenStore);
+    });
+  });
+
+  describe("document types", () => {
+    it("gets document types", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const response = documentTypeResponseBuilder.one();
+      endpoints.documentType.getAsync.mockResolvedValue(response);
+
+      const actual = await client.getDocumentTypeAsync();
+
+      expect(actual).toBe(response);
+      expect(endpoints.documentType.getAsync).toHaveBeenCalledWith("access-token");
     });
 
-    describe('loginAsync with token store', () => {
-        it('should not overwrite token store if already initialized', async () => {
-            const request = loginRequestBuilder().one();
+    it("gets a document type by id", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const id = faker.number.int();
+      const response = documentTypeBuilder.one();
+      endpoints.documentType.getByIdAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .WhenICallClientMethod(step.client.loginAsync.bind(step.client), request);
+      const actual = await client.getDocumentTypeByIdAsync(id);
 
-            step
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockLoginEndpoint.loginAsync, request)
-                .ThenIExpectCreateTokenStoreToNotModified();
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.documentType.getByIdAsync).toHaveBeenCalledWith(id, "access-token");
     });
 
-    describe('getDocumentTypeAsync', () => {
-        it('should return document types', async () => {
-            const expectedDocumentTypeResponse = documentTypeResponseBuilder.one();
+    it("gets a document type version by ids", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const id = faker.number.int();
+      const versionId = faker.number.int();
+      const response = documentTypeBuilder.one();
+      endpoints.documentType.getByVersionAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentTypeEndpoint.getAsync, expectedDocumentTypeResponse)
-                .WhenICallClientMethod(step.client.getDocumentTypeAsync.bind(step.client));
+      const actual = await client.getDocumentTypeByVersionAsync(id, versionId);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedDocumentTypeResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentTypeEndpoint.getAsync, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.documentType.getByVersionAsync).toHaveBeenCalledWith(id, versionId, "access-token");
+    });
+  });
+
+  it("gets notifications", async () => {
+    const { client, endpoints } = createEInvoiceClientFixture();
+    const request = getNotificationRequestBuilder.one();
+    const response = getNotificationResponseBuilder.one();
+    endpoints.notification.getAsync.mockResolvedValue(response);
+
+    const actual = await client.getNotificationAsync(request);
+
+    expect(actual).toBe(response);
+    expect(endpoints.notification.getAsync).toHaveBeenCalledWith(request, "access-token");
+  });
+
+  describe("taxpayer lookups", () => {
+    it("validates a taxpayer TIN", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = validateTaxPayerTinRequestBuilder.one();
+      endpoints.taxPayerTin.validateTinAsync.mockResolvedValue(false);
+
+      const actual = await client.validateTaxPayerTinAsync(request);
+
+      expect(actual).toBe(false);
+      expect(endpoints.taxPayerTin.validateTinAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('getDocumentTypeByIdAsync', () => {
-        it('should return document types', async () => {
-            const expectedDocumentType = documentTypeBuilder.one();
-            const id = faker.number.int();
+    it("searches by taxpayer TIN", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = searchTaxPayerTinRequestBuilder.one();
+      const response = searchTaxPayerTinResponseBuilder.one();
+      endpoints.taxPayerTin.searchTinAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentTypeEndpoint.getByIdAsync, expectedDocumentType)
-                .WhenICallClientMethod(step.client.getDocumentTypeByIdAsync.bind(step.client), id);
+      const actual = await client.searchTaxPayerTinAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedDocumentType)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentTypeEndpoint.getByIdAsync, id, "access-token");
-        })
+      expect(actual).toBe(response);
+      expect(endpoints.taxPayerTin.searchTinAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('getDocumentTypeByVersionAsync', () => {
-        it('should return document type version', async () => {
-            const expectedDocumentType = documentTypeBuilder.one();
-            const id = faker.number.int();
-            const versionId = faker.number.int();
+    it("searches taxpayer QR code information", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = searchTaxPayerQRCodeInfoRequestBuilder.one();
+      const response = searchTaxPayerQRCodeInfoResponseBuilder.one();
+      endpoints.taxPayerQRCodeInfo.searchQRCodeInfo.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentTypeEndpoint.getByVersionAsync, expectedDocumentType)
-                .WhenICallClientMethod(step.client.getDocumentTypeByVersionAsync.bind(step.client), id, versionId)
+      const actual = await client.searchTaxPayerQRCodeInfoAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedDocumentType)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentTypeEndpoint.getByVersionAsync, id, versionId, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.taxPayerQRCodeInfo.searchQRCodeInfo).toHaveBeenCalledWith(request, "access-token");
+    });
+  });
+
+  describe("document submissions", () => {
+    it("submits documents", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = submitDocumentRequestBuilder.one();
+      const response = submissionResponseBuilder.one();
+      endpoints.documentSubmission.submitDocumentsAsync.mockResolvedValue(response);
+
+      const actual = await client.submitDocumentsAsync(request);
+
+      expect(actual).toBe(response);
+      expect(endpoints.documentSubmission.submitDocumentsAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('getNotificationAsync', () => {
-        it('should return notification response', async () => {
-            const request = getNotificationRequestBuilder.one();
-            const expectedNotificationResponse = getNotificationResponseBuilder.one();
+    it("gets a submission", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = getSubmissionRequestBuilder.one();
+      const response = getSubmissionResponseBuilder.one();
+      endpoints.documentSubmission.getSubmissionAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockNotificationEndpoint.getAsync, expectedNotificationResponse)
-                .WhenICallClientMethod(step.client.getNotificationAsync.bind(step.client), request);
+      const actual = await client.getSubmissionAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedNotificationResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockNotificationEndpoint.getAsync, request, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.documentSubmission.getSubmissionAsync).toHaveBeenCalledWith(request, "access-token");
+    });
+  });
+
+  describe("documents", () => {
+    it("cancels a document", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = cancelDocumentRequestBuilder.one();
+      const response = cancelDocumentResponseBuilder.one();
+      endpoints.document.cancelDocumentAsync.mockResolvedValue(response);
+
+      const actual = await client.cancelDocumentAsync(request);
+
+      expect(actual).toBe(response);
+      expect(endpoints.document.cancelDocumentAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('validateTaxPayerTinAsync', () => {
-        it('should return boolean', async () => {
-            const request = validateTaxPayerTinRequestBuilder.one();
-            const expectedResponse = false;
+    it("rejects a document", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = cancelDocumentRequestBuilder.one();
+      const response = cancelDocumentResponseBuilder.one();
+      endpoints.document.rejectDocumentAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockTaxPayerTinEndpoint.validateTinAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.validateTaxPayerTinAsync.bind(step.client), request);
+      const actual = await client.rejectDocumentAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockTaxPayerTinEndpoint.validateTinAsync, request, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.document.rejectDocumentAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('searchTaxPayerTinAsync', () => {
-        it('should return searchTaxPayerTinResponse', async () => {
-            const request = searchTaxPayerTinRequestBuilder.one();
-            const expectedResponse = searchTaxPayerTinResponseBuilder.one();
+    it("gets recent documents", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const response = getRecentDocumentResponse.one();
+      endpoints.document.getRecentDocumentAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockTaxPayerTinEndpoint.searchTinAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.searchTaxPayerTinAsync.bind(step.client), request);
+      const request = getRecentDocumentRequestBuilder.one();
+      const actual = await client.getRecentDocumentAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockTaxPayerTinEndpoint.searchTinAsync, request, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.document.getRecentDocumentAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('searchTaxPayerQRCodeInfoAsync', () => {
-        it('should return searchTaxPayerQRCodeInfoResponse', async () => {
-            const request = searchTaxPayerQRCodeInfoRequestBuilder.one();
-            const expectedResponse = searchTaxPayerQRCodeInfoResponseBuilder.one();
+    it("searches documents", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = searchDocumentRequestBuilder.one();
+      const response = searchDocumentResponseBuilder.one();
+      endpoints.document.searchDocumentAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockTaxPayerQRCodeInfoEndpoint.searchQRCodeInfo, expectedResponse)
-                .WhenICallClientMethod(step.client.searchTaxPayerQRCodeInfoAsync.bind(step.client), request);
+      const actual = await client.searchDocumentAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockTaxPayerQRCodeInfoEndpoint.searchQRCodeInfo, request, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.document.searchDocumentAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('submitDocumentAsync', () => {
-        it('should return submitDocumentResponse', async () => {
-            const request = submitDocumentRequestBuilder.one();
-            const expectedResponse = submissionResponseBuilder.one();
+    it("gets a document", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = getDocumentRequestBuilder.one();
+      const response = documentExtendedBuilder.one();
+      endpoints.document.getDocumentAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentSubmissionEndpoint.submitDocumentsAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.submitDocumentsAsync.bind(step.client), request);
+      const actual = await client.getDocumentAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentSubmissionEndpoint.submitDocumentsAsync, request, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.document.getDocumentAsync).toHaveBeenCalledWith(request, "access-token");
     });
 
-    describe('getSubmissionAsync', () => {
-        it('should return getSubmissionResponse', async () => {
-            const request = getSubmissionRequestBuilder.one();
-            const expectedResponse = getSubmissionResponseBuilder.one();
+    it("gets document details", async () => {
+      const { client, endpoints } = createEInvoiceClientFixture();
+      const request = getDocumentDetailRequestBuilder.one();
+      const response = documentDetailsBuilder.one();
+      endpoints.document.getDocumentDetailAsync.mockResolvedValue(response);
 
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentSubmissionEndpoint.getSubmissionAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.getSubmissionAsync.bind(step.client), request);
+      const actual = await client.getDocumentDetailAsync(request);
 
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentSubmissionEndpoint.getSubmissionAsync, request, "access-token");
-        });
+      expect(actual).toBe(response);
+      expect(endpoints.document.getDocumentDetailAsync).toHaveBeenCalledWith(request, "access-token");
     });
-
-    describe('cancelDocumentAsync', () => {
-        it('should return cancelDocumentResponse', async () => {
-            const request = cancelDocumentRequestBuilder.one();
-            const expectedResponse = cancelDocumentResponseBuilder.one();
-
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentEndpoint.cancelDocumentAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.cancelDocumentAsync.bind(step.client), request);
-
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentEndpoint.cancelDocumentAsync, request, "access-token");
-        });
-    });
-
-    describe('rejectDocumentAsync', () => {
-        it('should return cancelDocumentResponse', async () => {
-            const request = cancelDocumentRequestBuilder.one();
-            const expectedResponse = cancelDocumentResponseBuilder.one();
-
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentEndpoint.rejectDocumentAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.rejectDocumentAsync.bind(step.client), request);
-
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentEndpoint.rejectDocumentAsync, request, "access-token");
-        });
-    });
-
-    describe('getRecentDocumentAsync', () => {
-        it('should return getRecentDocumentResponse', async () => {
-            const request = getRecentDocumentRequest.one();
-            const expectedResponse = getRecentDocumentResponse.one();
-
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentEndpoint.getRecentDocumentAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.getRecentDocumentAsync.bind(step.client), request);
-
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentEndpoint.getRecentDocumentAsync, request, "access-token");
-        });
-    });
-
-    describe('searchDocumentAsync', () => {
-        it('should return searchDocumentResponse', async () => {
-            const request = searchDocumentRequestBuilder.one();
-            const expectedResponse = searchDocumentResponseBuilder.one();
-
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentEndpoint.searchDocumentAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.searchDocumentAsync.bind(step.client), request);
-
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentEndpoint.searchDocumentAsync, request, "access-token");
-        });
-    });
-
-    describe('getDocumentAsync', () => {
-        it('should return documentExtended', async () => {
-            const request = getDocumentRequestBuilder.one();
-            const expectedResponse = documentExtendedBuilder.one();
-
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentEndpoint.getDocumentAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.getDocumentAsync.bind(step.client), request);
-
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentEndpoint.getDocumentAsync, request, "access-token");
-        });
-    });
-
-    describe('getDocumentDetailAsync', () => {
-        it('should return documentDetails', async () => {
-            const request = getDocumentDetailRequestBuilder.one();
-            const expectedResponse = documentDetailsBuilder.one();
-
-            await step
-                .GivenClientWithTokenStore()
-                .GivenEndpointReturns(step.mockDocumentEndpoint.getDocumentDetailAsync, expectedResponse)
-                .WhenICallClientMethod(step.client.getDocumentDetailAsync.bind(step.client), request);
-
-            step
-                .ThenIExpectActualResponseToBe(expectedResponse)
-                .ThenIExpectEndpointToHaveBeenCalledWith(step.mockDocumentEndpoint.getDocumentDetailAsync, request, "access-token");
-        });
-    });
+  });
 });

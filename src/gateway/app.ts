@@ -105,7 +105,7 @@ export async function buildApp(config: GatewayConfig, database: DatabaseSync): P
   await app.register(swaggerUi, { routePrefix: "/docs", uiConfig: { docExpansion: "list" } });
   const sourceDir = dirname(fileURLToPath(import.meta.url));
   app.register(fastifyStatic, {
-    root: resolve(sourceDir, "../../admin/dist/admin/browser"),
+    root: resolve(sourceDir, "../../apps/admin/dist/admin/browser"),
     prefix: "/admin/",
     wildcard: false
   });
