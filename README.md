@@ -36,6 +36,24 @@ docker compose up --build
 
 For an HTTPS reverse proxy, set `ADMIN_COOKIE_SECURE=true` so browser sessions use Secure cookies. The Compose quickstart defaults this to `false` for local HTTP development. Admin sessions are stored in process memory; use one gateway process or sticky sessions.
 
+### Inspect the local SQLite database
+
+On macOS, install DB Browser for SQLite on the host:
+
+```bash
+brew install --cask db-browser-for-sqlite
+```
+
+Start Compose with the local database bind mount so the file is available at `./data/gateway.sqlite`:
+
+```bash
+ENCRYPTION_KEY=<64 hexadecimal characters> \
+BOOTSTRAP_API_KEY=<at least 16 characters> \
+docker compose -f docker-compose.yml -f docker-compose.db-browser.yml up --build
+```
+
+Open the database in DB Browser with **File → Open Database**, then choose `data/gateway.sqlite`. Use read-only mode while the gateway is running. Stop the gateway and make a backup before editing database contents.
+
 Routes:
 
 - `/health`
