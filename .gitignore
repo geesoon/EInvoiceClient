@@ -131,6 +131,7 @@ dist
 
 # compiled javascript
 dist/
+/data/
 .DS_Store
 .vscode/launch.json
 src/.DS_Store

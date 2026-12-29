@@ -1,0 +1,4 @@
+services:
+  gateway:
+    volumes:
+      - ./data:/data
